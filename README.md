@@ -20,7 +20,7 @@ fn main() =
 
 - **Types without annotations.** Hindley-Milner inference, generic data types, and pattern matching that has to cover every case.
 - **Errors that say what to do.** Several at once, each with the code that caused it.
-- **Numbers stay numbers.** Every definition is compiled for each type it is used at, so nothing is boxed.
+- **Numbers stay numbers.** Every definition is compiled for each type it is used at, so no number is ever boxed.
 - **Loops are recursion.** Calls in tail position never grow the stack, also through closures.
 - **A tested compiler.** Random programs are compiled and compared with an interpreter.
 

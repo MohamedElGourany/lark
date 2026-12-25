@@ -628,7 +628,7 @@ class Inference {
   }
 
   private call(callee: ast.Expr, type: Type, args: readonly ast.Expr[], scope: Scope, span: Span, piped?: Type): Type {
-    const name = callee.kind === "var" || callee.kind === "con" ? `\`${callee.name}\`` : "this function";
+    const name = nameOf(callee);
     const count = args.length + (piped ? 1 : 0);
     const fn = prune(type);
     if (fn.kind === "var") {
@@ -683,7 +683,7 @@ class Inference {
     const fn = prune(calleeType);
     const param = fn.kind === "fn" ? fn.params[0] : undefined;
     if (param && fn.kind === "fn" && fn.params.length === (right?.args.length ?? 0) + 1) {
-      const name = callee.kind === "var" || callee.kind === "con" ? `\`${callee.name}\`` : "this function";
+      const name = nameOf(callee);
       this.expect(left, param, expr.left.span, {
         message: (found, expected) => `this is passed to ${name}, which takes \`${expected}\` there, not \`${found}\``,
         mentioned: callee.span,
@@ -1117,6 +1117,11 @@ function isValue(expr: ast.Expr): boolean {
     default:
       return false;
   }
+}
+
+/** What messages call a function. */
+function nameOf(callee: ast.Expr): string {
+  return callee.kind === "var" || callee.kind === "con" ? `\`${callee.name}\`` : "this function";
 }
 
 function distinct(labels: readonly Label[]): Label[] {
