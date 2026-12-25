@@ -386,7 +386,8 @@ class Parser {
     const items: ast.Pattern[] = [];
     let rest: ast.Pattern | undefined;
     this.commaList("]", () => {
-      if (rest) this.fail("the rest of a list comes last", { related: [{ span: rest.span, text: "the rest is here" }] });
+      if (rest)
+        this.fail("the rest of a list comes last", { related: [{ span: rest.span, text: "the rest is here" }] });
       const dots = this.accept("..");
       if (!dots) items.push(this.pattern());
       else if (this.is(",") || this.is("]")) rest = { kind: "any", span: dots.span };
@@ -495,7 +496,8 @@ class Parser {
     const fields: ast.MakeExpr["fields"] = [];
     this.commaList(")", () => {
       if (this.is("..")) {
-        if (base || fields.length > 0) this.fail("`..` comes first", { help: `write \`${name.text}(..old, label: new)\`` });
+        if (base || fields.length > 0)
+          this.fail("`..` comes first", { help: `write \`${name.text}(..old, label: new)\`` });
         this.next();
         base = this.expr();
         return;
@@ -564,7 +566,9 @@ class Parser {
   private lambda(): ast.Expr {
     const start = this.next().span;
     if (this.token.kind === "lower") {
-      this.fail("a function used as a value has no name", { help: "write `fn(x) => ...`, or define it on a line of its own" });
+      this.fail("a function used as a value has no name", {
+        help: "write `fn(x) => ...`, or define it on a line of its own",
+      });
     }
     const params = this.params();
     this.expect("=>", "before the body", { help: "write `fn(x) => ...`" });

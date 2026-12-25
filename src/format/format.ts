@@ -121,7 +121,11 @@ class Formatter {
   }
 
   private params(params: readonly ast.Param[]): Doc {
-    return this.list("(", params.map((p) => [this.pattern(p.pattern), this.annotation(p.type)]), ")");
+    return this.list(
+      "(",
+      params.map((p) => [this.pattern(p.pattern), this.annotation(p.type)]),
+      ")",
+    );
   }
 
   private annotation(type: ast.TypeExpr | undefined): Doc {
@@ -137,7 +141,10 @@ class Formatter {
     });
     const next = this.comments[0];
     if (next && next.span.start < def.span.end) {
-      const items = def.constructors.map((c, i): Item => ({ span: c.span, doc: () => [i === 0 ? "= " : "| ", constructors[i]!] }));
+      const items = def.constructors.map((c, i): Item => ({
+        span: c.span,
+        doc: () => [i === 0 ? "= " : "| ", constructors[i]!],
+      }));
       return [head, indent(hardLine, this.lines(items, def.span.end))];
     }
     if (constructors.length === 1) return [head, " = ", constructors[0]!];
@@ -172,11 +179,32 @@ class Formatter {
       case "variable":
         return type.name;
       case "named":
-        return type.args.length > 0 ? [type.name, this.list("<", type.args.map((t) => this.type(t)), ">")] : type.name;
+        return type.args.length > 0
+          ? [
+              type.name,
+              this.list(
+                "<",
+                type.args.map((t) => this.type(t)),
+                ">",
+              ),
+            ]
+          : type.name;
       case "tuple":
-        return this.list("(", type.items.map((t) => this.type(t)), ")");
+        return this.list(
+          "(",
+          type.items.map((t) => this.type(t)),
+          ")",
+        );
       case "function":
-        return [this.list("(", type.params.map((t) => this.type(t)), ")"), " -> ", this.type(type.result)];
+        return [
+          this.list(
+            "(",
+            type.params.map((t) => this.type(t)),
+            ")",
+          ),
+          " -> ",
+          this.type(type.result),
+        ];
     }
   }
 
@@ -205,7 +233,9 @@ class Formatter {
         return this.list("[", [...all(pattern.items), ...end], "]");
       }
       case "con":
-        return pattern.args.length > 0 ? [pattern.name.text, this.list("(", all(pattern.args), ")")] : pattern.name.text;
+        return pattern.args.length > 0
+          ? [pattern.name.text, this.list("(", all(pattern.args), ")")]
+          : pattern.name.text;
       case "make": {
         const fields = pattern.fields.map((f): Doc => [f.label.text, ": ", this.pattern(f.pattern)]);
         return [pattern.name.text, this.list("(", [...fields, ...(pattern.rest ? [".."] : [])], ")")];
@@ -239,7 +269,11 @@ class Formatter {
       case "bad":
         throw new Error("a program with syntax errors cannot be formatted");
       case "tuple":
-        return this.list("(", expr.items.map((e) => this.expr(e)), ")");
+        return this.list(
+          "(",
+          expr.items.map((e) => this.expr(e)),
+          ")",
+        );
       case "list": {
         const items = expr.items.map((e) => this.expr(e));
         return this.list("[", expr.rest ? [...items, ["..", this.expr(expr.rest)]] : items, "]");
@@ -278,7 +312,14 @@ class Formatter {
           const guard = (): Doc => (arm.guard ? [" if ", this.expr(arm.guard)] : "");
           return { span: arm.span, doc: () => [this.pattern(arm.pattern), guard(), " =>", this.body(arm.body)] };
         });
-        return ["match ", this.expr(expr.subject), " {", indent(hardLine, this.lines(arms, expr.span.end)), hardLine, "}"];
+        return [
+          "match ",
+          this.expr(expr.subject),
+          " {",
+          indent(hardLine, this.lines(arms, expr.span.end)),
+          hardLine,
+          "}",
+        ];
       }
       case "block": {
         const statements = expr.statements.map((s): Item => ({ span: s.span, doc: () => this.statement(s) }));
@@ -306,7 +347,8 @@ class Formatter {
     if (level === appendLevel) {
       first = expr.left;
       let rest = expr.right;
-      for (; rest.kind === "binary" && levelOf(rest.op) === level; rest = rest.right) steps.push({ op: rest.op, operand: rest.left });
+      for (; rest.kind === "binary" && levelOf(rest.op) === level; rest = rest.right)
+        steps.push({ op: rest.op, operand: rest.left });
       steps.push({ op: expr.op, operand: rest });
     } else {
       for (; first.kind === "binary" && levelOf(first.op) === level; first = first.left) {
@@ -334,7 +376,13 @@ class Formatter {
       case "fn":
         return this.fnDef(statement);
       case "let":
-        return ["let ", this.pattern(statement.pattern), this.annotation(statement.type), " =", this.body(statement.value)];
+        return [
+          "let ",
+          this.pattern(statement.pattern),
+          this.annotation(statement.type),
+          " =",
+          this.body(statement.value),
+        ];
       case "expr":
         return this.expr(statement.value);
     }

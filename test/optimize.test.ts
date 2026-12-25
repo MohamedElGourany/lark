@@ -8,7 +8,8 @@ const ir = (text: string, options: Options = allOptimizations): string => printM
 
 describe("optimizations", () => {
   it("compute what is known when the program is compiled", () => {
-    const text = 'fn main() = print("a" ++ show(match (2 * 3 + 4, Some(1)) { (n, Some(m)) => n == 10 + m - m, _ => false }))';
+    const text =
+      'fn main() = print("a" ++ show(match (2 * 3 + 4, Some(1)) { (n, Some(m)) => n == 10 + m - m, _ => false }))';
     expect(ir(text)).toMatchSnapshot();
   });
 
@@ -49,14 +50,23 @@ fn main() = {
   print(show((id(-0.0) + 0.0, id(-0.0) * 1.0, id(0.1) + 0.2, 0.1 + 0.2, 9223372036854775807 + 1, id(5) * 1 + 0)))
   print(show(((0.0 / 0.0) == (0.0 / 0.0), -7 / 2, -7 % 2, shift_left(1, 64), shift_right(-1, 70))))
 }`),
-    ).toEqual(["(0.0, -0.0, 0.30000000000000004, 0.30000000000000004, -9223372036854775808, 5)", "(false, -3, -1, 1, -1)"]);
+    ).toEqual([
+      "(0.0, -0.0, 0.30000000000000004, 0.30000000000000004, -9223372036854775808, 5)",
+      "(false, -3, -1, 1, -1)",
+    ]);
   });
 
   it("stop at some point, whatever the program", () => {
     // Each function calls the one before twice, so inlining everything would give 2^40 copies.
     const chain = Array.from({ length: 40 }, (_, i) => `fn f${i + 1}(x) = f${i}(x) + f${i}(x + 1)`).join("\n");
-    expect(compile(`fn f0(x) = x\n${chain}\nfn main() = if char_code("a", 0) == 97 then 0 else f40(1)`).wasm.length).toBeLessThan(200_000);
+    expect(
+      compile(`fn f0(x) = x\n${chain}\nfn main() = if char_code("a", 0) == 97 then 0 else f40(1)`).wasm.length,
+    ).toBeLessThan(200_000);
     const doubling = Array.from({ length: 40 }, (_, i) => `  let s${i + 1} = s${i} ++ s${i}`).join("\n");
-    expect(compile(`fn long() = {\n  let s0 = "ab"\n${doubling}\n  s40\n}\nfn main() = if char_code("a", 0) == 97 then "" else long()`).wasm.length).toBeLessThan(10_000);
+    expect(
+      compile(
+        `fn long() = {\n  let s0 = "ab"\n${doubling}\n  s40\n}\nfn main() = if char_code("a", 0) == 97 then "" else long()`,
+      ).wasm.length,
+    ).toBeLessThan(10_000);
   });
 });

@@ -119,7 +119,9 @@ class Encoder {
       b.list(types, (type) => this.typeDef(b, type));
     });
     this.section(2, (b) =>
-      b.list(imports, (func) => b.name(this.source.importModule).name(func.name).byte(0x00).unsigned(this.types.get(func.type)!)),
+      b.list(imports, (func) =>
+        b.name(this.source.importModule).name(func.name).byte(0x00).unsigned(this.types.get(func.type)!),
+      ),
     );
     this.section(3, (b) => b.list(funcs, (func) => b.unsigned(this.types.get(func.type)!)));
     this.section(5, (b) => b.unsigned(1).byte(0x00).unsigned(this.source.memoryPages));
@@ -195,7 +197,12 @@ class Encoder {
   }
 
   /** `labels` are the enclosing blocks, innermost last. A branch counts them from the inside. */
-  private body(b: Bytes, body: readonly Instr[], locals: ReadonlyMap<WasmLocal, number>, labels: readonly (Label | undefined)[]): void {
+  private body(
+    b: Bytes,
+    body: readonly Instr[],
+    locals: ReadonlyMap<WasmLocal, number>,
+    labels: readonly (Label | undefined)[],
+  ): void {
     const depth = (label: Label): number => {
       const index = labels.lastIndexOf(label);
       if (index < 0) throw new Error(`branch to \`${label.name}\` from outside of it`);

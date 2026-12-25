@@ -64,7 +64,9 @@ fn names(xs: List<A>) = xs |> map(fn(x) => x.name)`)["names"],
   });
 
   it("accepts annotations and keeps the names in them", () => {
-    expect(typesOf("fn first(pair: (left, right)): left = { let (a, _) = pair; a }")["first"]).toBe("((left, right)) -> left");
+    expect(typesOf("fn first(pair: (left, right)): left = { let (a, _) = pair; a }")["first"]).toBe(
+      "((left, right)) -> left",
+    );
   });
 });
 
@@ -151,7 +153,9 @@ describe("coverage", () => {
   });
 
   it("points out cases that are never reached", () => {
-    expect(messages("fn f(x) = match x {\n  (true, _) => 1\n  (_, false) => 2\n  (true, true) => 3\n  _ => 4\n  _ => 5\n}")).toMatchSnapshot();
+    expect(
+      messages("fn f(x) = match x {\n  (true, _) => 1\n  (_, false) => 2\n  (true, true) => 3\n  _ => 4\n  _ => 5\n}"),
+    ).toMatchSnapshot();
   });
 
   it("wants patterns outside of a match to fit everything", () => {

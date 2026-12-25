@@ -32,7 +32,7 @@ export function shrink(program: Program, fails: (program: Program) => boolean, m
       return false;
     }
   };
-  for (let changed = true; changed && attempts < maxAttempts; ) {
+  for (let changed = true; changed && attempts < maxAttempts;) {
     changed = false;
     for (const change of changes(current)) {
       if (attempts >= maxAttempts) break;
@@ -59,10 +59,12 @@ function* changes(program: Program): Generator<Change> {
       }
     } else {
       const old = value as Expr;
-      const replace = (other: Expr): Change => () => {
-        holder[key] = other;
-        return () => void (holder[key] = old);
-      };
+      const replace =
+        (other: Expr): Change =>
+        () => {
+          holder[key] = other;
+          return () => void (holder[key] = old);
+        };
       if (!simplest.some((s) => s.kind === old.kind)) for (const other of simplest) yield replace(other);
       for (const part of partsOf(old)) yield replace(part);
     }

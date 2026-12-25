@@ -81,7 +81,12 @@ class Scope {
 }
 
 /** Runs a program that has no errors. `print` gets each line it prints. */
-export function interpret(result: CheckResult, source: Source, print: (line: string) => void, maxSteps = Infinity): void {
+export function interpret(
+  result: CheckResult,
+  source: Source,
+  print: (line: string) => void,
+  maxSteps = Infinity,
+): void {
   new Interpreter(print, maxSteps).run(result, source);
 }
 
@@ -96,7 +101,8 @@ class Interpreter {
 
   run(result: CheckResult, source: Source): void {
     const builtins = new Scope({ constructors: new Map(), source: undefined });
-    for (const name of primitives) builtins.set(name, new Builtin((at) => new Closure((args) => this.runBuiltin(name, args, at))));
+    for (const name of primitives)
+      builtins.set(name, new Builtin((at) => new Closure((args) => this.runBuiltin(name, args, at))));
     const inner = this.definitions(prelude().program, prelude().groups, builtins, undefined);
     const program = this.definitions(result.program, result.checked.groups, inner, source);
     const value = this.call(program.get("main"), []);
@@ -183,7 +189,11 @@ class Interpreter {
         const { labels } = scope.globals.constructors.get(expr.name.text)!;
         const base = expr.base && (go(expr.base) as Data);
         const given = new Map(expr.fields.map((f) => [f.label.text, go(f.value)]));
-        return new Data(expr.name.text, labels!.map((label, i) => given.get(label) ?? base!.fields[i]!), labels);
+        return new Data(
+          expr.name.text,
+          labels!.map((label, i) => given.get(label) ?? base!.fields[i]!),
+          labels,
+        );
       }
       case "field": {
         const target = go(expr.target) as Data;

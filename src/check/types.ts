@@ -1,4 +1,3 @@
-import type { Name } from "../syntax/ast.js";
 import type { Span } from "../syntax/source.js";
 
 /**
@@ -94,7 +93,12 @@ export const cons = listType.constructors[1]!;
 
 export const primitiveTypes = [intType, floatType, stringType, boolType, listType];
 
-export const data = (type: DataType, args: readonly Type[] = [], from?: Span): Type => ({ kind: "data", type, args, from });
+export const data = (type: DataType, args: readonly Type[] = [], from?: Span): Type => ({
+  kind: "data",
+  type,
+  args,
+  from,
+});
 export const Int = (from?: Span): Type => data(intType, [], from);
 export const Float = (from?: Span): Type => data(floatType, [], from);
 export const Str = (from?: Span): Type => data(stringType, [], from);
@@ -235,7 +239,9 @@ export class TypePrinter {
   /** A type with what its variables must support: `(a, a) -> a where a: Num`. */
   withClasses(type: Type): string {
     const text = this.type(type);
-    const needs = [...freeVars(type)].filter((v) => v.class !== Class.Any).map((v) => `${this.name(v)}: ${Class[v.class]}`);
+    const needs = [...freeVars(type)]
+      .filter((v) => v.class !== Class.Any)
+      .map((v) => `${this.name(v)}: ${Class[v.class]}`);
     return needs.length === 0 ? text : `${text} where ${needs.join(", ")}`;
   }
 
@@ -256,8 +262,4 @@ export class TypePrinter {
     }
     return name;
   }
-}
-
-export function labelsOf(type: DataType): readonly Name["text"][] | undefined {
-  return type.constructors.length === 1 ? type.constructors[0]!.labels : undefined;
 }

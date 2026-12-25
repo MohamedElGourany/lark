@@ -34,7 +34,8 @@ export function runModule(module: WebAssembly.Module, print: (line: string) => v
 /** Prepares a compiled program. The result runs it from the start, each time it is called. */
 export function load(module: WebAssembly.Module, print: (line: string) => void): () => void {
   let memory: Uint16Array | undefined;
-  const units = (): Uint16Array => (memory ??= new Uint16Array((instance.exports["memory"] as WebAssembly.Memory).buffer));
+  const units = (): Uint16Array =>
+    (memory ??= new Uint16Array((instance.exports["memory"] as WebAssembly.Memory).buffer));
   let text = "";
   const takeText = (): string => {
     const taken = text;
@@ -69,7 +70,9 @@ export function load(module: WebAssembly.Module, print: (line: string) => void):
       main();
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
-      throw new RuntimeError("the stack is full: this recursion is too deep. Calls in tail position do not use the stack");
+      throw new RuntimeError(
+        "the stack is full: this recursion is too deep. Calls in tail position do not use the stack",
+      );
     }
   };
 }

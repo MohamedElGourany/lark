@@ -3,9 +3,13 @@
  * the text printer and the types of the instructions all come from this table.
  */
 
-type OperandKind = "local" | "global" | "func" | "type" | "refType" | "label" | "labels" | "i32" | "i64" | "f64" | "count" | "memory";
+type OperandKind =
+  "local" | "global" | "func" | "type" | "refType" | "label" | "labels" | "i32" | "i64" | "f64" | "count" | "memory";
 
-function op<const K extends readonly OperandKind[]>(code: number | readonly number[], ...operands: K): { code: readonly number[]; operands: K } {
+function op<const K extends readonly OperandKind[]>(
+  code: number | readonly number[],
+  ...operands: K
+): { code: readonly number[]; operands: K } {
   return { code: typeof code === "number" ? [code] : code, operands };
 }
 

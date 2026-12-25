@@ -26,11 +26,22 @@ export function check(text: string, options: { needsMain?: boolean } = {}): Chec
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
     // The passes are recursive, so an expression with many thousands of parts can use up the stack.
-    diagnostics.error("this program has an expression that is too long to check", { start: 0, end: 0 }, {
-      help: "split it up with `let`",
-    });
+    diagnostics.error(
+      "this program has an expression that is too long to check",
+      { start: 0, end: 0 },
+      {
+        help: "split it up with `let`",
+      },
+    );
     const checked = infer({ definitions: [] }, prelude().globals, new Diagnostics());
-    return { program: { definitions: [] }, comments: [], checked, diagnostics: diagnostics.sorted(), ok: false, syntaxOk: false };
+    return {
+      program: { definitions: [] },
+      comments: [],
+      checked,
+      diagnostics: diagnostics.sorted(),
+      ok: false,
+      syntaxOk: false,
+    };
   }
 }
 
@@ -47,13 +58,18 @@ function checkMain(program: Program, checked: Checked, diagnostics: Diagnostics,
   const main = program.definitions.find((d) => d.kind !== "type" && d.name.text === "main");
   if (!main) {
     if (needed && diagnostics.errorCount === 0) {
-      diagnostics.error("this program has no `main`, so there is nothing to run", { start: 0, end: 0 }, {
-        help: "add a function `fn main() = ...`",
-      });
+      diagnostics.error(
+        "this program has no `main`, so there is nothing to run",
+        { start: 0, end: 0 },
+        {
+          help: "add a function `fn main() = ...`",
+        },
+      );
     }
     return;
   }
-  const type = main.kind === "fn" && checked.bindings.has(main) ? prune(checked.bindings.get(main)!.scheme.type) : undefined;
+  const type =
+    main.kind === "fn" && checked.bindings.has(main) ? prune(checked.bindings.get(main)!.scheme.type) : undefined;
   if (main.kind !== "fn" || (type?.kind === "fn" && type.params.length > 0)) {
     diagnostics.error("`main` is a function without parameters", main.name.span, { help: "write `fn main() = ...`" });
   }

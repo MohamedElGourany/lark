@@ -4,7 +4,14 @@ import { basename } from "node:path";
 import { parseArgs } from "node:util";
 import { type CheckResult, check } from "./check/check.js";
 import { TypePrinter } from "./check/types.js";
-import { CompileError, type Options, allOptimizations, compileChecked, noOptimizations, optimizations } from "./compile.js";
+import {
+  CompileError,
+  type Options,
+  allOptimizations,
+  compileChecked,
+  noOptimizations,
+  optimizations,
+} from "./compile.js";
 import { type Diagnostic, ansi, render } from "./diagnostics.js";
 import { format } from "./format/format.js";
 import { fuzz } from "./fuzz/fuzz.js";
@@ -74,7 +81,9 @@ function checkToCompile(source: Source): CheckResult | undefined {
   return result.ok ? result : undefined;
 }
 
-const optimizationFlags = Object.fromEntries(["opt", ...optimizations].map((name) => [`no-${name}`, { type: "boolean" as const }]));
+const optimizationFlags = Object.fromEntries(
+  ["opt", ...optimizations].map((name) => [`no-${name}`, { type: "boolean" as const }]),
+);
 
 function chosenOptimizations(values: Record<string, unknown>): Options {
   if (values["no-opt"]) return noOptimizations;
@@ -150,7 +159,9 @@ function build(args: string[]): number {
     return 0;
   }
   writeFileSync(output, content);
-  say(`${basename(output)}: ${content.length.toLocaleString("en")} ${typeof content === "string" ? "characters" : "bytes"}`);
+  say(
+    `${basename(output)}: ${content.length.toLocaleString("en")} ${typeof content === "string" ? "characters" : "bytes"}`,
+  );
   return 0;
 }
 
@@ -182,7 +193,10 @@ function formatFiles(args: string[]): number {
     const { diagnostics, syntaxOk, program, comments } = check(source.text);
     // Type errors do not get in the way of the layout, but text that cannot be read does.
     if (!syntaxOk) {
-      report(diagnostics.filter((d) => d.severity === "error"), source);
+      report(
+        diagnostics.filter((d) => d.severity === "error"),
+        source,
+      );
       status = 1;
       continue;
     }
@@ -255,7 +269,9 @@ async function main([command, ...args]: string[]): Promise<number> {
       say(usage);
       return 0;
     case "--version": {
-      const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
+      const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
+        version: string;
+      };
       say(version);
       return 0;
     }

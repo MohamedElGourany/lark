@@ -35,7 +35,11 @@ function reformat(text: string): string {
 
 /** Sorted, because a comment that moves up out of an expression can pass another one. */
 function comments(text: string): string {
-  return JSON.stringify(read(text).comments.map((c) => c.text).sort());
+  return JSON.stringify(
+    read(text)
+      .comments.map((c) => c.text)
+      .sort(),
+  );
 }
 
 /** The syntax tree as text, without the positions. */
@@ -72,7 +76,11 @@ function disturb(text: string, random: Random): string {
     // Definitions start in the first column, and nothing else does.
     const isDefinition = gap.endsWith("\n");
     if (random.chance(0.8)) return gap;
-    const lines = [` ${comment()}`, ...random.many(0, 2, () => `    ${comment()}`), isDefinition ? "" : " ".repeat(random.int(1, 9))];
+    const lines = [
+      ` ${comment()}`,
+      ...random.many(0, 2, () => `    ${comment()}`),
+      isDefinition ? "" : " ".repeat(random.int(1, 9)),
+    ];
     return lines.join("\n");
   }
 }

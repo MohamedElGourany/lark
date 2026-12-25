@@ -15,7 +15,10 @@ export function syntaxErrors(text: string): string {
   const diagnostics = new Diagnostics();
   parse(text, diagnostics);
   const source = new Source("test.lark", text);
-  return diagnostics.sorted().map((d) => render(d, source)).join("\n\n");
+  return diagnostics
+    .sorted()
+    .map((d) => render(d, source))
+    .join("\n\n");
 }
 
 /** Every message for a program, including those of the type checker. */
@@ -67,10 +70,12 @@ export function meaning(text: string): unknown {
   const diagnostics = new Diagnostics();
   const { program } = parse(text, diagnostics);
   expect(diagnostics.list.map((d) => d.message)).toEqual([]);
-  return JSON.parse(JSON.stringify(program, (key, value: unknown) => {
-    if (key === "span" || key === "opSpan") return undefined;
-    return typeof value === "bigint" ? `${value}n` : Object.is(value, -0) ? "-0" : value;
-  }));
+  return JSON.parse(
+    JSON.stringify(program, (key, value: unknown) => {
+      if (key === "span" || key === "opSpan") return undefined;
+      return typeof value === "bigint" ? `${value}n` : Object.is(value, -0) ? "-0" : value;
+    }),
+  );
 }
 
 /** Formats a program and checks what has to hold for every program. */

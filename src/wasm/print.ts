@@ -53,12 +53,17 @@ class Printer {
     for (const type of types) this.line(2, `(type ${this.types.of(type)} ${this.typeDef(type)})`);
     this.close();
     for (const func of imports) {
-      this.line(1, `(import "${this.source.importModule}" "${func.name}" (func ${this.funcs.of(func)} (type ${this.types.of(func.type)})))`);
+      this.line(
+        1,
+        `(import "${this.source.importModule}" "${func.name}" (func ${this.funcs.of(func)} (type ${this.types.of(func.type)})))`,
+      );
     }
     this.line(1, `(memory (export "memory") ${this.source.memoryPages})`);
     for (const global of globals) {
       const type = this.valueType(global.type);
-      const init = global.init.map((instr) => (isPlain(instr) ? this.plain(instr, new Names(), new Names()) : "")).join(" ");
+      const init = global.init
+        .map((instr) => (isPlain(instr) ? this.plain(instr, new Names(), new Names()) : ""))
+        .join(" ");
       this.line(1, `(global ${this.globals.of(global)} ${global.mutable ? `(mut ${type})` : type} ${init})`);
     }
     for (const { name, func } of this.source.exports) this.line(1, `(export "${name}" (func ${this.funcs.of(func)}))`);
@@ -91,7 +96,8 @@ class Printer {
   private typeDef(type: TypeDef): string {
     if (type.kind === "func") {
       const params = type.params.length > 0 ? ` (param ${type.params.map((t) => this.valueType(t)).join(" ")})` : "";
-      const results = type.results.length > 0 ? ` (result ${type.results.map((t) => this.valueType(t)).join(" ")})` : "";
+      const results =
+        type.results.length > 0 ? ` (result ${type.results.map((t) => this.valueType(t)).join(" ")})` : "";
       return `(func${params}${results})`;
     }
     if (type.kind === "array") return `(array ${this.field(type.element)})`;

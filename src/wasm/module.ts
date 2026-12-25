@@ -78,8 +78,18 @@ type Operands<K extends readonly (keyof OperandTypes)[]> = { readonly [I in keyo
 export type Plain = { [K in Opcode]: readonly [K, ...Operands<OperandKinds<K>>] }[Opcode];
 export type Instr =
   | Plain
-  | { readonly op: "block" | "loop"; readonly label: Label; readonly result: ValueType | undefined; readonly body: readonly Instr[] }
-  | { readonly op: "if"; readonly result: ValueType | undefined; readonly then: readonly Instr[]; readonly else: readonly Instr[] };
+  | {
+      readonly op: "block" | "loop";
+      readonly label: Label;
+      readonly result: ValueType | undefined;
+      readonly body: readonly Instr[];
+    }
+  | {
+      readonly op: "if";
+      readonly result: ValueType | undefined;
+      readonly then: readonly Instr[];
+      readonly else: readonly Instr[];
+    };
 
 export interface WasmModule {
   /** The host's functions come from this module name. */

@@ -33,7 +33,8 @@ describe("the generated module", () => {
     reads(wasm);
     // The text is only for reading, so assembling it is the way to know that it says the same.
     const fromText = reads(printWat(module)) as Uint8Array<ArrayBuffer>;
-    const output = (bytes: Uint8Array<ArrayBuffer>): string[] => outputOf((print) => runModule(new WebAssembly.Module(bytes), print));
+    const output = (bytes: Uint8Array<ArrayBuffer>): string[] =>
+      outputOf((print) => runModule(new WebAssembly.Module(bytes), print));
     expect(output(fromText)).toEqual(output(wasm));
   });
 
@@ -44,7 +45,10 @@ describe("the generated module", () => {
 
   it("stores numbers directly, also in data types and in general functions", () => {
     const text = printWat(
-      compile("type P<a> = P(a, a)\nfn swap(p) = { let P(x, y) = p; P(y, x) }\nfn main() = (swap(P(1.0, 2.0)), swap(P(1, 2)))", noOptimizations).module,
+      compile(
+        "type P<a> = P(a, a)\nfn swap(p) = { let P(x, y) = p; P(y, x) }\nfn main() = (swap(P(1.0, 2.0)), swap(P(1, 2)))",
+        noOptimizations,
+      ).module,
     );
     expect(text).toContain("(struct (field f64) (field f64))");
     expect(text).toContain("(struct (field i64) (field i64))");

@@ -34,7 +34,8 @@ export function compileChecked(result: CheckResult, source: Source, options: Opt
     const module = generate(ir, options);
     return { wasm: encode(module), module, ir };
   } catch (error) {
-    if (error instanceof RangeError) throw new CompileError("this program has an expression that is too long to compile");
+    if (error instanceof RangeError)
+      throw new CompileError("this program has an expression that is too long to compile");
     if (error instanceof TooLarge) throw new CompileError(error.message);
     throw error;
   }

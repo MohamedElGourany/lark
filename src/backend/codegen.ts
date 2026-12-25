@@ -1,6 +1,27 @@
-import { type Exp, type Fn, type Global, type Join, type Local, type Module, type Prim, reachableFns, typeOf, walk } from "../ir/ir.js";
+import {
+  type Exp,
+  type Fn,
+  type Global,
+  type Join,
+  type Local,
+  type Module,
+  type Prim,
+  reachableFns,
+  typeOf,
+  walk,
+} from "../ir/ir.js";
 import type { Mono, Monos } from "../ir/mono.js";
-import type { Func, FuncType, Instr, Label, StructType, ValueType, WasmGlobal, WasmLocal, WasmModule } from "../wasm/module.js";
+import type {
+  Func,
+  FuncType,
+  Instr,
+  Label,
+  StructType,
+  ValueType,
+  WasmGlobal,
+  WasmLocal,
+  WasmModule,
+} from "../wasm/module.js";
 import { memoryPages, position, runtime, stringRef, stringType } from "./runtime.js";
 
 export interface CodegenOptions {
@@ -112,8 +133,14 @@ class Codegen {
     const known = this.layouts.get(type);
     if (known) return known;
     const fields = this.monos.constructorFields(type);
-    const names = type.kind === "data" ? type.type.constructors.map((c) => (c.name === "::" ? "cons" : c.name)) : ["tuple"];
-    const struct = (index: number, parent?: StructType): StructType => ({ kind: "struct", name: names[index]!, fields: [], ...(parent && { parent }) });
+    const names =
+      type.kind === "data" ? type.type.constructors.map((c) => (c.name === "::" ? "cons" : c.name)) : ["tuple"];
+    const struct = (index: number, parent?: StructType): StructType => ({
+      kind: "struct",
+      name: names[index]!,
+      fields: [],
+      ...(parent && { parent }),
+    });
     const full = fields.findIndex((f) => f.length > 0);
     let layout: Layout;
     if (full < 0) {
@@ -166,7 +193,12 @@ class Codegen {
     const known = this.funcs.get(fn);
     if (known) return known;
     const params = fn.params.map((p) => this.wasmLocal(p));
-    const type: FuncType = { kind: "func", name: fn.name, params: params.map((p) => p.type), results: [this.valueType(fn.result)] };
+    const type: FuncType = {
+      kind: "func",
+      name: fn.name,
+      params: params.map((p) => p.type),
+      results: [this.valueType(fn.result)],
+    };
     const func: Func = { name: fn.name, type, params, body: [] };
     this.funcs.set(fn, func);
     this.pending.push(() => {
@@ -204,7 +236,10 @@ class Codegen {
       ["struct.get", struct, i + 1],
     ];
     if (this.called.has(fn)) {
-      func.body = [...all.flatMap((l, i): Instr[] => (i < captured ? read(i) : [["local.get", l]])), ["return_call", this.func(fn)]];
+      func.body = [
+        ...all.flatMap((l, i): Instr[] => (i < captured ? read(i) : [["local.get", l]])),
+        ["return_call", this.func(fn)],
+      ];
     } else {
       this.pending.push(() => {
         const frame = this.frame(undefined, []);
@@ -224,7 +259,12 @@ class Codegen {
       const type = this.valueType(global.type);
       found =
         typeof type === "string"
-          ? { name: global.name, type, mutable: true, init: [type === "i64" ? ["i64.const", 0n] : [`${type}.const`, 0]] }
+          ? {
+              name: global.name,
+              type,
+              mutable: true,
+              init: [type === "i64" ? ["i64.const", 0n] : [`${type}.const`, 0]],
+            }
           : { name: global.name, type: { ...type, nullable: true }, mutable: true, init: [["ref.null", type.ref]] };
       this.globals.set(global, found);
     }
@@ -243,13 +283,22 @@ class Codegen {
 
   private string(value: string): Instr[] {
     if (value.length > maxLiteral) {
-      return [...this.string(value.slice(0, maxLiteral)), ...this.string(value.slice(maxLiteral)), ["call", runtime.concat]];
+      return [
+        ...this.string(value.slice(0, maxLiteral)),
+        ...this.string(value.slice(maxLiteral)),
+        ["call", runtime.concat],
+      ];
     }
     let found = this.strings.get(value);
     if (!found) {
       const units = Array.from({ length: value.length }, (_, i): Instr => ["i32.const", value.charCodeAt(i)]);
       const name = `text.${value.slice(0, 20)}`;
-      found = { name, type: stringRef, mutable: false, init: [...units, ["array.new_fixed", stringType, value.length]] };
+      found = {
+        name,
+        type: stringRef,
+        mutable: false,
+        init: [...units, ["array.new_fixed", stringType, value.length]],
+      };
       this.strings.set(value, found);
     }
     return [["global.get", found]];
@@ -289,7 +338,10 @@ class Codegen {
         return this.prim(exp, go);
       case "if": {
         const result = this.valueType(typeOf(exp, this.monos));
-        return [...go(exp.condition), { op: "if", result, then: this.exp(exp.then, frame, tail), else: this.exp(exp.else, frame, tail) }];
+        return [
+          ...go(exp.condition),
+          { op: "if", result, then: this.exp(exp.then, frame, tail), else: this.exp(exp.else, frame, tail) },
+        ];
       }
       case "switch":
         return this.switch_(exp, frame, tail);
@@ -315,7 +367,12 @@ class Codegen {
         const { func, struct } = this.closure(exp.fn, exp.captured.length, exp.type);
         if (exp.captured.length === 0) {
           const type = this.valueType(exp.type);
-          return [this.constant(exp.fn, `function.${exp.fn.name}`, type, [["ref.func", func], ["struct.new", struct]])];
+          return [
+            this.constant(exp.fn, `function.${exp.fn.name}`, type, [
+              ["ref.func", func],
+              ["struct.new", struct],
+            ]),
+          ];
         }
         return [["ref.func", func], ...exp.captured.flatMap(go), ["struct.new", struct]];
       }
@@ -379,7 +436,9 @@ class Codegen {
       case "single":
         return [...exp.args.flatMap(go), ["struct.new", layout.struct]];
       case "nullable":
-        return exp.index === layout.full ? [...exp.args.flatMap(go), ["struct.new", layout.struct]] : [["ref.null", layout.struct]];
+        return exp.index === layout.full
+          ? [...exp.args.flatMap(go), ["struct.new", layout.struct]]
+          : [["ref.null", layout.struct]];
       case "tagged": {
         const struct = layout.structs[exp.index]!;
         const type: ValueType = { ref: layout.base, nullable: false };
@@ -396,7 +455,9 @@ class Codegen {
     if (layout.kind !== "tagged") return [...go(exp.target), ["struct.get", layout.struct, exp.field]];
     const struct = layout.structs[exp.index]!;
     const known = exp.target.kind === "local" ? frame.known.get(exp.target.local) : undefined;
-    const target: Instr[] = known ? [["local.get", known]] : [...go(exp.target), ["ref.cast", { ref: struct, nullable: false }]];
+    const target: Instr[] = known
+      ? [["local.get", known]]
+      : [...go(exp.target), ["ref.cast", { ref: struct, nullable: false }]];
     return [...target, ["struct.get", struct, exp.field + 1]];
   }
 
@@ -407,7 +468,8 @@ class Codegen {
     const inside = (index: number, body: Exp): Instr[] => {
       if (layout.kind !== "tagged" || exp.on.kind !== "local") return this.exp(body, frame, tail);
       const on = exp.on.local;
-      const reads = (e: Exp): boolean => e.kind === "field" && e.index === index && e.target.kind === "local" && e.target.local === on;
+      const reads = (e: Exp): boolean =>
+        e.kind === "field" && e.index === index && e.target.kind === "local" && e.target.local === on;
       let read = false;
       walk(body, (e) => (read ||= reads(e)));
       if (!read) return this.exp(body, frame, tail);
@@ -432,7 +494,12 @@ class Codegen {
     }
     const tag: Instr[] = layout.kind === "tagged" ? [...subject, ["struct.get", layout.base, 0]] : subject;
     if (cases.length === 1) {
-      return [...tag, ["i32.const", first.index], ["i32.eq"], { op: "if", result, then: first.body(), else: otherwise() }];
+      return [
+        ...tag,
+        ["i32.const", first.index],
+        ["i32.eq"],
+        { op: "if", result, then: first.body(), else: otherwise() },
+      ];
     }
     // One block for each case, nested so that leaving a block leads to the code of its case.
     const done: Label = { name: "done" };
@@ -444,7 +511,14 @@ class Codegen {
     cases.forEach((c, i) => {
       code = [{ op: "block", label: labels[i]!, result: undefined, body: code }, ...c.body(), ["br", done]];
     });
-    return [{ op: "block", label: done, result, body: [{ op: "block", label: fallback, result: undefined, body: code }, ...otherwise()] }];
+    return [
+      {
+        op: "block",
+        label: done,
+        result,
+        body: [{ op: "block", label: fallback, result: undefined, body: code }, ...otherwise()],
+      },
+    ];
   }
 
   private prim(exp: Exp & { kind: "prim" }, go: (e: Exp) => Instr[]): Instr[] {

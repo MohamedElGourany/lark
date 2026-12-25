@@ -2,7 +2,18 @@ import type { Diagnostics } from "../diagnostics.js";
 import type { Pattern } from "../syntax/ast.js";
 import { quote } from "../syntax/lexer.js";
 import type { Checked } from "./infer.js";
-import { type Constructor, type Type, boolType, cons, floatType, intType, nil, prune, stringType, substitute } from "./types.js";
+import {
+  type Constructor,
+  type Type,
+  boolType,
+  cons,
+  floatType,
+  intType,
+  nil,
+  prune,
+  stringType,
+  substitute,
+} from "./types.js";
 
 /**
  * Finds cases that a `match` does not cover, and cases that can never be reached. This is the algorithm of
@@ -86,7 +97,10 @@ function simplify(pattern: Pattern, type: Type, checked: Checked): Simple {
     case "list": {
       const [empty, more] = heads(type)! as [Head, Head];
       const end: Simple = pattern.rest ? go(pattern.rest, type) : { head: empty, args: [] };
-      return pattern.items.reduceRight<Simple>((rest, item) => ({ head: more, args: [go(item, more.fields[0]!), rest] }), end);
+      return pattern.items.reduceRight<Simple>(
+        (rest, item) => ({ head: more, args: [go(item, more.fields[0]!), rest] }),
+        end,
+      );
     }
     case "con":
     case "make": {

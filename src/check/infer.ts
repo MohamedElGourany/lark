@@ -179,7 +179,11 @@ class Inference {
         continue;
       }
       first.set(def.name.text, def.name);
-      const type = dataType(def.name.text, def.params.map((p) => freshVar(0, Class.Any, p.text)), def.name.span);
+      const type = dataType(
+        def.name.text,
+        def.params.map((p) => freshVar(0, Class.Any, p.text)),
+        def.name.span,
+      );
       const repeated = def.params.find((p, i) => def.params.findIndex((q) => q.text === p.text) !== i);
       if (repeated) this.diagnostics.error(`the type variable \`${repeated.text}\` is listed twice`, repeated.span);
       types.set(def.name.text, type);
@@ -236,7 +240,7 @@ class Inference {
       const t = prune(type);
       return t.kind === "fn" || (t.kind === "data" && !t.type.comparable) || parts(t).some(hasFunction);
     };
-    for (let changed = true; changed; ) {
+    for (let changed = true; changed;) {
       changed = false;
       for (const type of types) {
         if (type.comparable && type.constructors.some((c) => c.fields.some(hasFunction))) {
@@ -255,7 +259,8 @@ class Inference {
     const uses = (type: DataType): { type: DataType; args: readonly Type[]; span: Span | undefined }[] => {
       const found: ReturnType<typeof uses> = [];
       const visit = (t: Type, span: Span | undefined): void => {
-        if (t.kind === "data" && types.includes(t.type)) found.push({ type: t.type, args: t.args, span: t.from ?? span });
+        if (t.kind === "data" && types.includes(t.type))
+          found.push({ type: t.type, args: t.args, span: t.from ?? span });
         for (const part of parts(t)) visit(part, span);
       };
       for (const c of type.constructors) for (const field of c.fields) visit(field, c.span);
@@ -300,7 +305,11 @@ class Inference {
             type.span,
             { help: known.params.length > 0 ? `write \`${example}\`` : undefined },
           );
-          return data(known, known.params.map(() => this.fresh()), type.span);
+          return data(
+            known,
+            known.params.map(() => this.fresh()),
+            type.span,
+          );
         }
         return data(known, args, type.span);
       }
@@ -469,7 +478,8 @@ class Inference {
 
   private recursive(def: ast.FnDef): Reason {
     return {
-      message: (found, expected) => `\`${def.name.text}\` returns \`${found}\`, but it is used as if it returns \`${expected}\``,
+      message: (found, expected) =>
+        `\`${def.name.text}\` returns \`${found}\`, but it is used as if it returns \`${expected}\``,
     };
   }
 
@@ -601,7 +611,7 @@ class Inference {
         this.expect(type, item, element.span, {
           message: () => "the items of a list have the same type",
           related: (t) => [{ span: first!.span, text: `the first item is \`${t}\`` }],
-          help: "to put different types together, use a tuple: `(1, \"one\")`",
+          help: 'to put different types together, use a tuple: `(1, "one")`',
         });
       } else {
         item = type;
@@ -704,9 +714,13 @@ class Inference {
       return skip();
     }
     if (expr.base && type.constructors.length > 1) {
-      this.diagnostics.error(`\`..\` needs a type with one constructor, and \`${type.name}\` has more`, expr.base.span, {
-        help: "use `match` to find out which one it is",
-      });
+      this.diagnostics.error(
+        `\`..\` needs a type with one constructor, and \`${type.name}\` has more`,
+        expr.base.span,
+        {
+          help: "use `match` to find out which one it is",
+        },
+      );
       return skip();
     }
     const map = new Map(type.params.map((p) => [p, this.fresh()]));
@@ -781,7 +795,12 @@ class Inference {
         });
         return this.fresh();
       }
-      this.expect(t, this.instantiate({ vars: only.type.params, type: data(only.type, only.type.params) }, expr.span), expr.span, {});
+      this.expect(
+        t,
+        this.instantiate({ vars: only.type.params, type: data(only.type, only.type.params) }, expr.span),
+        expr.span,
+        {},
+      );
       t = prune(target);
     }
     const constructor = t.kind === "data" && t.type.constructors.length === 1 ? t.type.constructors[0]! : undefined;
@@ -821,7 +840,8 @@ class Inference {
       for (const side of [left, right]) {
         this.expect(this.infer(side, scope), fixed, side.span, {
           message: (found, expected) => `\`${op}\` works on \`${expected}\`, not \`${found}\``,
-          help: op === "++" ? "join lists with `append(xs, ys)`, and turn values into text with `show(...)`" : undefined,
+          help:
+            op === "++" ? "join lists with `append(xs, ys)`, and turn values into text with `show(...)`" : undefined,
         });
       }
       return op === "%" ? Int(expr.span) : op === "++" ? Str(expr.span) : Bool(expr.span);
@@ -945,7 +965,8 @@ class Inference {
     });
     this.checkPromises(own, statement.type?.span ?? pattern.span);
     const inner = this.child(scope);
-    const scheme = pattern.kind === "name" ? this.schemeOf(value, type) : this.schemeOf({ kind: "bad", span: value.span }, type);
+    const scheme =
+      pattern.kind === "name" ? this.schemeOf(value, type) : this.schemeOf({ kind: "bad", span: value.span }, type);
     this.fitting(pattern, type, inner);
     if (pattern.kind === "name") this.checked.bindings.get(pattern)!.scheme = scheme;
     return inner;
@@ -1099,7 +1120,9 @@ function isValue(expr: ast.Expr): boolean {
 }
 
 function distinct(labels: readonly Label[]): Label[] {
-  return labels.filter((l, i) => labels.findIndex((m) => m.span.start === l.span.start && m.span.end === l.span.end) === i);
+  return labels.filter(
+    (l, i) => labels.findIndex((m) => m.span.start === l.span.start && m.span.end === l.span.end) === i,
+  );
 }
 
 function didYouMean(guess: string | undefined): string | undefined {

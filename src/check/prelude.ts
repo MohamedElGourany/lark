@@ -2,7 +2,20 @@ import { Diagnostics } from "../diagnostics.js";
 import type { Program } from "../syntax/ast.js";
 import { parse } from "../syntax/parser.js";
 import { type Checked, type Globals, infer } from "./infer.js";
-import { Class, Float, Fn, Int, type Scheme, Str, type Type, type TypeVar, Unit, freshVar, primitiveTypes, prune } from "./types.js";
+import {
+  Class,
+  Float,
+  Fn,
+  Int,
+  type Scheme,
+  Str,
+  type Type,
+  type TypeVar,
+  Unit,
+  freshVar,
+  primitiveTypes,
+  prune,
+} from "./types.js";
 
 /** The functions that are part of the language and not written in it. Those with `__` are for the prelude only. */
 export type Primitive =

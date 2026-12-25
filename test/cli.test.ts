@@ -28,7 +28,11 @@ function file(name: string, text: string): string {
 
 describe("run", () => {
   it("prints what the program prints, and its result", () => {
-    expect(lark(["run", "-"], 'fn main() = { print("hello"); 6 * 7 }')).toEqual({ status: 0, out: "hello\n42\n", err: "" });
+    expect(lark(["run", "-"], 'fn main() = { print("hello"); 6 * 7 }')).toEqual({
+      status: 0,
+      out: "hello\n42\n",
+      err: "",
+    });
   });
 
   it("shows where a program stopped, after what it printed", () => {
@@ -65,7 +69,7 @@ describe("build", () => {
   });
 
   it("writes the text form, with or without optimizations", () => {
-    const source = "fn double(x) = x * 2\nfn main() = double(string_length(\"abc\"))";
+    const source = 'fn double(x) = x * 2\nfn main() = double(string_length("abc"))';
     expect(lark(["build", "--wat", "-o", "-", "-"], source).out).not.toContain("func $double");
     expect(lark(["build", "--wat", "--no-inline", "-o", "-", "-"], source).out).toContain("func $double");
   });
@@ -73,7 +77,10 @@ describe("build", () => {
 
 describe("check and fmt", () => {
   it("prints the types of definitions", () => {
-    const { out, status } = lark(["check", "--types", "-"], "fn pair(x) = (x, x)\nlet two = pair(1)\nfn total(xs) = fold(xs, 0, fn(a, b) => a + b)");
+    const { out, status } = lark(
+      ["check", "--types", "-"],
+      "fn pair(x) = (x, x)\nlet two = pair(1)\nfn total(xs) = fold(xs, 0, fn(a, b) => a + b)",
+    );
     expect(out).toBe("pair : (a) -> (a, a)\ntwo : (Int, Int)\ntotal : (List<Int>) -> Int\n");
     expect(status).toBe(0);
   });
@@ -94,14 +101,19 @@ describe("check and fmt", () => {
 });
 
 describe("the command line itself", () => {
-  it.each([[[]], [["nope"]], [["run"]], [["run", "a", "b"]], [["run", "--what", "x"]], [["check", "missing.lark"]], [["fuzz", "--count", "many"]]])(
-    "answers %j with the usage",
-    (args) => {
-      const { status, err } = lark(args);
-      expect(status).toBe(2);
-      expect(err).toContain("usage: lark");
-    },
-  );
+  it.each([
+    [[]],
+    [["nope"]],
+    [["run"]],
+    [["run", "a", "b"]],
+    [["run", "--what", "x"]],
+    [["check", "missing.lark"]],
+    [["fuzz", "--count", "many"]],
+  ])("answers %j with the usage", (args) => {
+    const { status, err } = lark(args);
+    expect(status).toBe(2);
+    expect(err).toContain("usage: lark");
+  });
 
   it("compares random programs", () => {
     const { status, out } = lark(["fuzz", "--count", "5", "--seed", "1"]);

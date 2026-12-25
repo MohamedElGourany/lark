@@ -47,7 +47,15 @@ export interface FuzzReport {
  * without optimizations, with all of them, and with each one alone left out.
  */
 export function fuzz({ count, seed, progress, compiler = compileChecked }: FuzzOptions): FuzzReport {
-  const report = { programs: 0, lines: 0, finished: 0, stopped: 0, skipped: 0, comparisons: 0, failures: [] as Failure[] };
+  const report = {
+    programs: 0,
+    lines: 0,
+    finished: 0,
+    stopped: 0,
+    skipped: 0,
+    comparisons: 0,
+    failures: [] as Failure[],
+  };
   for (let i = 0; i < count; i++) {
     const programSeed = seed + i;
     const program = generate(new Random(programSeed));
@@ -77,7 +85,12 @@ type Outcome = { readonly comparisons: number } & (
 );
 
 function examine(text: string, seed: number, compiler: Compiler): Outcome {
-  const problem = (stage: string, message: string, comparisons = 0): Outcome => ({ kind: "problem", stage, problem: message, comparisons });
+  const problem = (stage: string, message: string, comparisons = 0): Outcome => ({
+    kind: "problem",
+    stage,
+    problem: message,
+    comparisons,
+  });
   const layoutProblem = checkLayout(text, new Random(seed));
   if (layoutProblem !== undefined) return problem("format", layoutProblem);
 
@@ -129,4 +142,3 @@ function observe(run: (print: (line: string) => void) => void): string[] | undef
   }
   return lines;
 }
-

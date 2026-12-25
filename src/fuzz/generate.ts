@@ -49,7 +49,12 @@ const Unit: Type = { kind: "Unit" };
 const int = (value: number | bigint): ast.Expr => ({ kind: "int", value: BigInt(value), span });
 const name = (text: string): ast.Name => ({ text, span });
 const variable = (text: string): ast.Expr => ({ kind: "var", name: text, span });
-const call = (callee: string, ...args: ast.Expr[]): ast.Expr => ({ kind: "call", callee: variable(callee), args, span });
+const call = (callee: string, ...args: ast.Expr[]): ast.Expr => ({
+  kind: "call",
+  callee: variable(callee),
+  args,
+  span,
+});
 const any: ast.Pattern = { kind: "any", span };
 
 const localNames = ["a", "b", "c", "x", "y", "z", "n", "item", "other", "value"];
@@ -72,7 +77,13 @@ class Generator {
       if (random.chance(0.25)) {
         const type = this.type(2);
         const def = name(this.fresh("value"));
-        definitions.push({ kind: "constant", name: def, type: this.annotate(type), value: this.expr(type, env, this.size / 2), span });
+        definitions.push({
+          kind: "constant",
+          name: def,
+          type: this.annotate(type),
+          value: this.expr(type, env, this.size / 2),
+          span,
+        });
         env = [...env, { name: def.text, type, vars: [], counts: false }];
       } else {
         const made = this.functions(env, this.size);
@@ -80,7 +91,11 @@ class Generator {
         env = [...env, ...made.variables];
       }
     }
-    const statements: ast.Statement[] = random.many(1, 4, () => ({ kind: "expr", value: this.print(env, this.size), span }));
+    const statements: ast.Statement[] = random.many(1, 4, () => ({
+      kind: "expr",
+      value: this.print(env, this.size),
+      span,
+    }));
     const result = random.chance(0.5) ? this.expr(this.type(2), env, this.size) : this.print(env, this.size);
     const body: ast.Expr = { kind: "block", statements, result, span };
     definitions.push({ kind: "fn", name: name("main"), params: [], result: undefined, body, span });
@@ -99,7 +114,12 @@ class Generator {
 
   private makeData(): Data {
     const { random } = this;
-    const def: Data = { name: this.fresh("Type"), params: random.pick([[], [], ["a"], ["a", "b"]]), constructors: [], comparable: true };
+    const def: Data = {
+      name: this.fresh("Type"),
+      params: random.pick([[], [], ["a"], ["a", "b"]]),
+      constructors: [],
+      comparable: true,
+    };
     const vars = def.params.map((p): Type => ({ kind: "var", name: p }));
     const self: Type = { kind: "data", def, args: vars };
     const labelled = random.chance(0.3);
@@ -181,7 +201,12 @@ class Generator {
       case "data":
         return { kind: "named", name: type.def.name, args: type.args.map((t) => this.annotate(t)), span };
       case "fn":
-        return { kind: "function", params: type.params.map((t) => this.annotate(t)), result: this.annotate(type.result), span };
+        return {
+          kind: "function",
+          params: type.params.map((t) => this.annotate(t)),
+          result: this.annotate(type.result),
+          span,
+        };
       default:
         return { kind: "named", name: type.kind, args: [], span };
     }
@@ -196,7 +221,8 @@ class Generator {
     const count = recursive && random.chance(0.3) ? 2 : 1;
     const variables = Array.from({ length: count }, (): Variable => {
       const vars = random.pick([[], [], ["a"], ["a", "b"]]).map((v) => (inside ? this.fresh(v) : v));
-      const pickType = (): Type => (vars.length > 0 && random.chance(0.5) ? { kind: "var", name: random.pick(vars) } : this.type(1));
+      const pickType = (): Type =>
+        vars.length > 0 && random.chance(0.5) ? { kind: "var", name: random.pick(vars) } : this.type(1);
       const params = random.many(recursive ? 0 : 1, 3, pickType);
       const result = random.chance(0.6) ? pickType() : params.length > 0 ? random.pick(params) : this.type(1);
       // A result that no parameter mentions could not be made for every type.
@@ -206,7 +232,9 @@ class Generator {
     });
     const defs = variables.map((v): ast.FnDef => {
       const { params, result } = v.type as Type & { kind: "fn" };
-      const names = params.map((_, i) => (recursive && i === 0 ? "count" : random.chance(0.5) ? random.pick(localNames) : this.fresh("p")));
+      const names = params.map((_, i) =>
+        recursive && i === 0 ? "count" : random.chance(0.5) ? random.pick(localNames) : this.fresh("p"),
+      );
       const distinct = names.map((n, i) => (names.indexOf(n) === i ? n : this.fresh("p")));
       const locals = params.map((type, i): Variable => ({ name: distinct[i]!, type, vars: [], counts: false }));
       const inner = extend(env, locals);
@@ -241,7 +269,8 @@ class Generator {
   private recursion(result: Type, env: Env, self: Variable, group: readonly Variable[], size: number): ast.Expr {
     const { random } = this;
     const next: ast.Expr = { kind: "binary", op: "-", opSpan: span, left: variable("count"), right: int(1), span };
-    const fits = (v: Variable): boolean => v.type.kind === "fn" && sameType(v.type.result, result) && (v === self || v.vars.length === 0);
+    const fits = (v: Variable): boolean =>
+      v.type.kind === "fn" && sameType(v.type.result, result) && (v === self || v.vars.length === 0);
     const candidates = group.filter(fits);
     const target = candidates.length > 0 ? random.pick(candidates) : undefined;
     const step = (): ast.Expr => {
@@ -263,7 +292,14 @@ class Generator {
         span,
       };
     };
-    const condition: ast.Expr = { kind: "binary", op: "<=", opSpan: span, left: variable("count"), right: int(0), span };
+    const condition: ast.Expr = {
+      kind: "binary",
+      op: "<=",
+      opSpan: span,
+      left: variable("count"),
+      right: int(0),
+      span,
+    };
     return { kind: "if", condition, then: this.expr(result, env, size / 4), else: step(), span };
   }
 
@@ -272,7 +308,10 @@ class Generator {
   private expr(type: Type, env: Env, size: number): ast.Expr {
     const { random } = this;
     const matching = env.filter((v) => v.vars.length === 0 && !v.counts && sameType(v.type, type));
-    if (size < 2) return matching.length > 0 && random.chance(0.7) ? variable(random.pick(matching).name) : this.simplest(type, env);
+    if (size < 2)
+      return matching.length > 0 && random.chance(0.7)
+        ? variable(random.pick(matching).name)
+        : this.simplest(type, env);
     const half = size / 2;
     const callable = env.flatMap((v) => {
       const use = this.instantiate(v, type);
@@ -283,28 +322,53 @@ class Generator {
       const { def, args } = v.type;
       const { fields, labels } = def.constructors[0]!;
       const map = new Map(def.params.map((p, i) => [p, args[i]!]));
-      return (labels ?? []).filter((_, i) => sameType(fill(fields[i]!, map), type)).map((label) => ({ name: v.name, label }));
+      return (labels ?? [])
+        .filter((_, i) => sameType(fill(fields[i]!, map), type))
+        .map((label) => ({ name: v.name, label }));
     });
     return random.weighted<() => ast.Expr>([
       [5, () => this.build(type, env, size)],
       [matching.length > 0 ? 5 : 0, () => variable(random.pick(matching).name)],
-      [readable.length > 0 ? 4 : 0, () => {
-        const { name: target, label } = random.pick(readable);
-        return { kind: "field", target: variable(target), label: name(label), span };
-      }],
-      [callable.length > 0 ? 5 : 0, () => {
-        const { name: callee, params, counts } = random.pick(callable);
-        const args = params.map((p, i) => (counts && i === 0 ? int(random.int(0, 5)) : this.expr(p, env, half / params.length)));
-        return this.apply(variable(callee), args);
-      }],
-      [2, () => ({ kind: "if", condition: this.expr(Bool, env, half / 2), then: this.expr(type, env, half), else: this.expr(type, env, half), span })],
+      [
+        readable.length > 0 ? 4 : 0,
+        () => {
+          const { name: target, label } = random.pick(readable);
+          return { kind: "field", target: variable(target), label: name(label), span };
+        },
+      ],
+      [
+        callable.length > 0 ? 5 : 0,
+        () => {
+          const { name: callee, params, counts } = random.pick(callable);
+          const args = params.map((p, i) =>
+            counts && i === 0 ? int(random.int(0, 5)) : this.expr(p, env, half / params.length),
+          );
+          return this.apply(variable(callee), args);
+        },
+      ],
+      [
+        2,
+        () => ({
+          kind: "if",
+          condition: this.expr(Bool, env, half / 2),
+          then: this.expr(type, env, half),
+          else: this.expr(type, env, half),
+          span,
+        }),
+      ],
       [3, () => this.match(type, env, size)],
       [3, () => this.block(type, env, size)],
-      [1, () => {
-        const params = random.many(0, 2, () => this.type(1));
-        const lambda = this.lambda({ kind: "fn", params, result: type }, env, half);
-        return this.apply(lambda, params.map((p) => this.expr(p, env, half / 2)));
-      }],
+      [
+        1,
+        () => {
+          const params = random.many(0, 2, () => this.type(1));
+          const lambda = this.lambda({ kind: "fn", params, result: type }, env, half);
+          return this.apply(
+            lambda,
+            params.map((p) => this.expr(p, env, half / 2)),
+          );
+        },
+      ],
       [0.05, () => call("fail", this.expr(Str, env, 1))],
     ])();
   }
@@ -313,7 +377,8 @@ class Generator {
   private apply(callee: ast.Expr, args: ast.Expr[]): ast.Expr {
     const [first, ...rest] = args;
     if (!first || !this.random.chance(0.2)) return { kind: "call", callee, args, span };
-    const right: ast.Expr = rest.length > 0 || callee.kind === "lambda" ? { kind: "call", callee, args: rest, span } : callee;
+    const right: ast.Expr =
+      rest.length > 0 || callee.kind === "lambda" ? { kind: "call", callee, args: rest, span } : callee;
     return { kind: "pipe", left: first, right, span };
   }
 
@@ -332,11 +397,13 @@ class Generator {
     const { random } = this;
     switch (type.kind) {
       case "Int":
-        return int(random.weighted<() => number | bigint>([
-          [10, () => random.int(-3, 9)],
-          [1, () => random.int(-1e9, 1e9)],
-          [0.3, () => random.pick([2n ** 63n - 1n, -(2n ** 63n)])],
-        ])());
+        return int(
+          random.weighted<() => number | bigint>([
+            [10, () => random.int(-3, 9)],
+            [1, () => random.int(-1e9, 1e9)],
+            [0.3, () => random.pick([2n ** 63n - 1n, -(2n ** 63n)])],
+          ])(),
+        );
       case "Float": {
         const value = random.pick([0, 1, -1, 0.5, 2.25, -0.1, 1e10, 1e-7, 123.456]) * random.pick([1, 1, 3]);
         const text = String(value);
@@ -345,7 +412,11 @@ class Generator {
       case "Bool":
         return { kind: "bool", value: random.chance(0.5), span };
       case "String":
-        return { kind: "string", value: random.pick(["", "a", "b", "lark", "two words", 'quote " and \\', "line\nbreak", "🐦", "\u0001"]), span };
+        return {
+          kind: "string",
+          value: random.pick(["", "a", "b", "lark", "two words", 'quote " and \\', "line\nbreak", "🐦", "\u0001"]),
+          span,
+        };
       case "Unit":
         return { kind: "tuple", items: [], span };
       case "tuple":
@@ -361,7 +432,9 @@ class Generator {
       case "var": {
         const known = env.filter((v) => v.vars.length === 0 && sameType(v.type, type));
         // In a general function the value may only be there as a part of something that is out of reach.
-        return known.length > 0 ? variable(random.pick(known).name) : call("fail", { kind: "string", value: "no value", span });
+        return known.length > 0
+          ? variable(random.pick(known).name)
+          : call("fail", { kind: "string", value: "no value", span });
       }
     }
   }
@@ -373,14 +446,27 @@ class Generator {
     if (fields.length === 0) return con;
     if (!labels || this.random.chance(0.3)) return { kind: "call", callee: con, args: fields.map(make), span };
     const given = fields.map((f, i) => ({ label: name(labels[i]!), value: make(f) }));
-    return { kind: "make", name: name(constructor.name), base: undefined, fields: this.random.chance(0.3) ? given.reverse() : given, span };
+    return {
+      kind: "make",
+      name: name(constructor.name),
+      base: undefined,
+      fields: this.random.chance(0.3) ? given.reverse() : given,
+      span,
+    };
   }
 
   /** Puts a value together with the operations of its type. */
   private build(type: Type, env: Env, size: number): ast.Expr {
     const { random } = this;
     const go = (t: Type, share = 2): ast.Expr => this.expr(t, env, size / share - 1);
-    const binary = (op: ast.BinaryOp, t: Type): ast.Expr => ({ kind: "binary", op, opSpan: span, left: go(t), right: go(t), span });
+    const binary = (op: ast.BinaryOp, t: Type): ast.Expr => ({
+      kind: "binary",
+      op,
+      opSpan: span,
+      left: go(t),
+      right: go(t),
+      span,
+    });
     const simple = (): ast.Expr => this.simplest(type, env);
     switch (type.kind) {
       case "Int":
@@ -388,12 +474,33 @@ class Generator {
           [2, simple],
           [5, () => binary(random.pick(["+", "-", "*"]), Int)],
           // Mostly by something other than zero, or few programs would get far.
-          [1, () => ({ kind: "binary", op: random.pick(["/", "%"]), opSpan: span, left: go(Int), right: random.chance(0.8) ? int(random.pick([-7, -1, 2, 3, 10])) : go(Int), span })],
-          [1, () => {
-            const operand = go(Int);
-            return operand.kind === "int" ? operand : { kind: "unary", op: "-", operand, span };
-          }],
-          [1, () => call(random.pick(["bit_and", "bit_or", "bit_xor", "shift_left", "shift_right", "min", "max"]), go(Int), go(Int))],
+          [
+            1,
+            () => ({
+              kind: "binary",
+              op: random.pick(["/", "%"]),
+              opSpan: span,
+              left: go(Int),
+              right: random.chance(0.8) ? int(random.pick([-7, -1, 2, 3, 10])) : go(Int),
+              span,
+            }),
+          ],
+          [
+            1,
+            () => {
+              const operand = go(Int);
+              return operand.kind === "int" ? operand : { kind: "unary", op: "-", operand, span };
+            },
+          ],
+          [
+            1,
+            () =>
+              call(
+                random.pick(["bit_and", "bit_or", "bit_xor", "shift_left", "shift_right", "min", "max"]),
+                go(Int),
+                go(Int),
+              ),
+          ],
           [1, () => call("string_length", go(Str))],
           [1, () => call("truncate", go(Float))],
           [1, () => call("length", go({ kind: "list", item: this.type(1) }))],
@@ -433,7 +540,9 @@ class Generator {
         const index = random.int(0, type.def.constructors.length - 1);
         const { fields, labels, name: constructor } = type.def.constructors[index]!;
         if (labels && type.def.constructors.length === 1 && random.chance(0.3)) {
-          const changed = fields.flatMap((f, i) => (random.chance(0.4) ? [{ label: name(labels[i]!), value: go(fill(f, map), 3) }] : []));
+          const changed = fields.flatMap((f, i) =>
+            random.chance(0.4) ? [{ label: name(labels[i]!), value: go(fill(f, map), 3) }] : [],
+          );
           return { kind: "make", name: name(constructor), base: go(type), fields: changed, span };
         }
         return this.construct(type, index, (field) => go(fill(field, map), fields.length + 1));
@@ -451,10 +560,13 @@ class Generator {
     const from = this.type(1);
     const list: Type = { kind: "list", item: from };
     return random.weighted<() => ast.Expr>([
-      [4, () => {
-        const items = random.many(0, 4, () => go(type.item, 5));
-        return { kind: "list", items, rest: items.length > 0 && random.chance(0.4) ? go(type) : undefined, span };
-      }],
+      [
+        4,
+        () => {
+          const items = random.many(0, 4, () => go(type.item, 5));
+          return { kind: "list", items, rest: items.length > 0 && random.chance(0.4) ? go(type) : undefined, span };
+        },
+      ],
       [2, () => call("map", go(list), go({ kind: "fn", params: [from], result: type.item }))],
       [1, () => call("filter", go(type), go({ kind: "fn", params: [type.item], result: Bool }))],
       [1, () => call("fold", go(list), go(type), go({ kind: "fn", params: [type, from], result: type }))],
@@ -462,7 +574,10 @@ class Generator {
       [1, () => call("append", go(type), go(type))],
       [1, () => call("reverse", go(type))],
       [type.item.kind === "Int" ? 2 : 0, () => call("range", int(random.int(-2, 3)), int(random.int(0, 12)))],
-      [type.item.kind === "Int" || type.item.kind === "Float" || type.item.kind === "String" ? 1 : 0, () => call("sort", go(type))],
+      [
+        type.item.kind === "Int" || type.item.kind === "Float" || type.item.kind === "String" ? 1 : 0,
+        () => call("sort", go(type)),
+      ],
     ])();
   }
 
@@ -480,19 +595,31 @@ class Generator {
     let inner = env;
     for (let i = random.int(1, 3); i > 0; i--) {
       random.weighted<() => void>([
-        [5, () => {
-          const t = this.type(2);
-          const bound: Variable[] = [];
-          const pattern = this.pattern(t, 1, true, bound);
-          const value = this.expr(t, inner, size / 3);
-          statements.push({ kind: "let", pattern, type: random.chance(0.7) || !isPlain(t) ? this.annotate(t) : undefined, value, span });
-          inner = extend(inner, bound);
-        }],
-        [2, () => {
-          const { defs, variables } = this.functions(inner, size / 3, true);
-          statements.push(...defs);
-          inner = [...inner, ...variables];
-        }],
+        [
+          5,
+          () => {
+            const t = this.type(2);
+            const bound: Variable[] = [];
+            const pattern = this.pattern(t, 1, true, bound);
+            const value = this.expr(t, inner, size / 3);
+            statements.push({
+              kind: "let",
+              pattern,
+              type: random.chance(0.7) || !isPlain(t) ? this.annotate(t) : undefined,
+              value,
+              span,
+            });
+            inner = extend(inner, bound);
+          },
+        ],
+        [
+          2,
+          () => {
+            const { defs, variables } = this.functions(inner, size / 3, true);
+            statements.push(...defs);
+            inner = [...inner, ...variables];
+          },
+        ],
         [2, () => statements.push({ kind: "expr", value: this.print(inner, size / 4), span })],
       ])();
     }
@@ -503,7 +630,17 @@ class Generator {
 
   private match(type: Type, env: Env, size: number): ast.Expr {
     const { random } = this;
-    const subjectType = random.pick([() => this.type(2), () => this.type(2), () => random.pick(env.filter((v) => v.vars.length === 0 && v.type.kind !== "fn").map((v) => v.type).concat([Int]))])();
+    const subjectType = random.pick([
+      () => this.type(2),
+      () => this.type(2),
+      () =>
+        random.pick(
+          env
+            .filter((v) => v.vars.length === 0 && v.type.kind !== "fn")
+            .map((v) => v.type)
+            .concat([Int]),
+        ),
+    ])();
     const subject = this.expr(subjectType, env, size / 3);
     const arm = (make: (bound: Variable[]) => ast.Pattern, guarded = false): ast.Arm => {
       const bound: Variable[] = [];
@@ -512,7 +649,9 @@ class Generator {
       const guard = guarded ? this.expr(Bool, inner, size / 8) : undefined;
       return { pattern, guard, body: this.expr(type, inner, size / 3), span };
     };
-    const arms = random.many(0, 4, () => arm((bound) => this.pattern(subjectType, 2, false, bound), random.chance(0.2)));
+    const arms = random.many(0, 4, () =>
+      arm((bound) => this.pattern(subjectType, 2, false, bound), random.chance(0.2)),
+    );
     if (subjectType.kind === "data" && random.chance(0.5)) {
       // Every constructor once, so that no case for the rest is needed.
       const { constructors } = subjectType.def;
@@ -561,7 +700,9 @@ class Generator {
       }
       case "data": {
         const count = type.def.constructors.length;
-        return total && count > 1 ? simple() : this.constructorPattern(type, random.int(0, count - 1), depth - 1, total, bound);
+        return total && count > 1
+          ? simple()
+          : this.constructorPattern(type, random.int(0, count - 1), depth - 1, total, bound);
       }
       default:
         return simple();
@@ -601,7 +742,8 @@ function sameType(a: Type, b: Type): boolean {
 
 /** Whether `pattern` can become `type` by choosing its `vars`. The choice is written into `map`. */
 function matches(pattern: Type, type: Type, vars: ReadonlySet<string>, map: Map<string, Type>): boolean {
-  const all = (a: readonly Type[], b: readonly Type[]): boolean => a.length === b.length && a.every((t, i) => matches(t, b[i]!, vars, map));
+  const all = (a: readonly Type[], b: readonly Type[]): boolean =>
+    a.length === b.length && a.every((t, i) => matches(t, b[i]!, vars, map));
   if (pattern.kind === "var" && vars.has(pattern.name)) {
     const chosen = map.get(pattern.name);
     if (chosen) return sameType(chosen, type);
