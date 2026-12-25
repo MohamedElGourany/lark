@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Lark playground</title>
+    <meta
+      name="description"
+      content="Write programs in Lark, a small typed functional language, and run them as WebAssembly in the browser."
+    />
+    <link rel="icon" href="lark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="js/playground/main.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1><img src="lark.svg" alt="" width="40" height="40" />Lark</h1>
+      <p>A small typed language that compiles to WebAssembly, right here in the page.</p>
+      <a href="https://github.com/MohamedElGourany/lark">Source and language reference</a>
+    </header>
+
+    <main>
+      <section class="write" aria-label="Program">
+        <div class="bar">
+          <button type="button" id="run" class="go" title="Ctrl+Enter">Run</button>
+          <button type="button" id="stop" disabled>Stop</button>
+          <button type="button" id="format">Format</button>
+          <button type="button" id="share">Share</button>
+          <select id="examples" aria-label="Load an example">
+            <option value="">Examples</option>
+            <option value="tour">A short tour</option>
+            <option value="calculator">A calculator</option>
+            <option value="life">Game of Life</option>
+            <option value="mandelbrot">Mandelbrot set</option>
+            <option value="queens">Eight queens</option>
+            <option value="mistakes">Mistakes, and what they look like</option>
+          </select>
+        </div>
+        <div class="editor">
+          <div class="sheet">
+            <div id="copy" aria-hidden="true"></div>
+            <textarea
+              id="code"
+              aria-label="Lark program"
+              aria-describedby="problems"
+              spellcheck="false"
+              autocapitalize="off"
+              autocomplete="off"
+              wrap="off"
+            ></textarea>
+          </div>
+        </div>
+        <p class="type"><span>Type at the cursor</span> <code id="type"></code></p>
+        <div id="problems" role="region" aria-label="Problems"><p>Checking…</p></div>
+      </section>
+
+      <section class="read" aria-label="Result">
+        <div role="tablist" aria-label="Result" class="bar">
+          <button type="button" role="tab" id="tab-output" aria-controls="panel-output">Output</button>
+          <button type="button" role="tab" id="tab-wat" aria-controls="panel-wat">WebAssembly</button>
+          <button type="button" role="tab" id="tab-syntax" aria-controls="panel-syntax">Syntax</button>
+        </div>
+
+        <div role="tabpanel" id="panel-output" aria-labelledby="tab-output">
+          <p id="state" role="status">Press Run to compile the program and start it.</p>
+          <pre id="output" tabindex="0" aria-label="What the program prints"></pre>
+        </div>
+
+        <div role="tabpanel" id="panel-wat" aria-labelledby="tab-wat" hidden>
+          <fieldset id="switches">
+            <legend>Optimizations</legend>
+          </fieldset>
+          <p id="wat-state" role="status"></p>
+          <pre id="wat" tabindex="0" aria-label="Generated WebAssembly"></pre>
+        </div>
+
+        <div role="tabpanel" id="panel-syntax" aria-labelledby="tab-syntax" hidden tabindex="0">
+          <h2>Definitions</h2>
+          <pre>
+let answer = 42
+fn add(a, b) = a + b
+fn first(xs: List&lt;a&gt;): Option&lt;a&gt; = match xs {
+  [x, ..] => Some(x)
+  [] => None
+}</pre>
+          <p>Types are inferred, so annotations are optional. A program starts at <code>fn main()</code>.</p>
+
+          <h2>Values</h2>
+          <pre>
+1  -7 / 2  1.5e3  "text\n"  true
+(1, "pair")  [1, 2, ..more]  fn(x) => x * 2</pre>
+          <p>
+            <code>Int</code> has 64 bits and <code>Float</code> is a double. They do not mix: use
+            <code>to_float</code> and <code>truncate</code>. Strings are joined with <code>++</code>.
+          </p>
+
+          <h2>Your own types</h2>
+          <pre>
+type Shape = Circle(Float) | Box(width: Float, height: Float)
+type Point = Point(x: Int, y: Int)
+
+let p = Point(x: 1, y: 2)
+let q = Point(..p, y: p.y + 1)</pre>
+
+          <h2>Deciding</h2>
+          <pre>
+if n > 0 then "more" else "less"
+
+match shape {
+  Circle(r) if r > 10.0 => "large circle"
+  Box(width: w, ..) => "box, width " ++ show(w)
+  _ => "something else"
+}</pre>
+          <p>A <code>match</code> has to cover every case. If one is missing, the message says which.</p>
+
+          <h2>Blocks and pipes</h2>
+          <pre>
+{
+  let doubled = xs |> map(fn(x) => x * 2)
+  print(show(doubled))
+  sum(doubled)
+}</pre>
+          <p>
+            <code>x |> f(y)</code> means <code>f(x, y)</code>. Built in are, among others, <code>print</code>,
+            <code>show</code>, <code>map</code>, <code>filter</code>, <code>fold</code>, <code>range</code>,
+            <code>sort</code>, <code>join</code>, <code>split</code> and <code>parse_int</code>.
+          </p>
+        </div>
+      </section>
+    </main>
+    <div id="tip" role="tooltip" hidden></div>
+    <noscript><p>The playground compiles programs in your browser, which needs JavaScript.</p></noscript>
+  </body>
+</html>

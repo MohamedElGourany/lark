@@ -1,0 +1,516 @@
+/* The colors of a meadowlark: a yellow breast with a black V, against a pale morning sky. */
+:root {
+  color-scheme: light dark;
+  --ink: #17202a;
+  --quiet: #51606e;
+  --sky: #e8eef3;
+  --paper: #ffffff;
+  --line: #b9c6d1;
+  --yellow: #ffd21f;
+  --on-yellow: #17202a;
+  --error: #b3261e;
+  --warning: #855600;
+  --keyword: #1b4f9c;
+  --string: #2e6b2f;
+  --number: #8a3b8f;
+  --upper: #9a4a00;
+  --call: #17202a;
+  --row: 1.5rem;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #e4eaf0;
+    --quiet: #9fb0bf;
+    --sky: #1c2733;
+    --paper: #111921;
+    --line: #3a4a59;
+    --error: #ff9a90;
+    --warning: #f2c14b;
+    --keyword: #8db9ff;
+    --string: #9ad38f;
+    --number: #e3a6e8;
+    --upper: #ffb77a;
+    --call: #e4eaf0;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  margin: 0;
+  background: var(--sky);
+  color: var(--ink);
+  font:
+    1rem/1.5 "Avenir Next",
+    Avenir,
+    "Segoe UI",
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+  padding: 0.5rem 1rem;
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+
+h1 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+header p {
+  flex: 1;
+  margin: 0;
+}
+
+header a {
+  color: inherit;
+}
+
+main {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  min-height: 0;
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.read {
+  border-left: 1px solid var(--line);
+}
+
+/* Controls */
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+button,
+select {
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover:enabled,
+select:hover {
+  border-color: var(--ink);
+}
+
+button:disabled {
+  background: none;
+  color: var(--quiet);
+  cursor: default;
+}
+
+.go {
+  border-color: var(--on-yellow);
+  background: var(--yellow);
+  color: var(--on-yellow);
+  font-weight: 700;
+}
+
+select {
+  max-width: 100%;
+  margin-left: auto;
+}
+
+:focus-visible {
+  outline: 3px solid var(--keyword);
+  outline-offset: 1px;
+}
+
+[role="tablist"] {
+  gap: 0;
+  padding-bottom: 0;
+}
+
+[role="tab"] {
+  margin-bottom: -1px;
+  border-color: transparent;
+  border-bottom-color: var(--line);
+  border-radius: 0;
+  background: none;
+}
+
+[role="tab"][aria-selected="true"] {
+  border-color: var(--line);
+  border-bottom-color: var(--paper);
+  background: var(--paper);
+  font-weight: 700;
+}
+
+/* The editor: a field on top of a colored copy of its text */
+
+.editor {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--paper);
+}
+
+.editor:focus-within {
+  box-shadow: inset 0 0 0 2px var(--keyword);
+}
+
+.sheet {
+  position: relative;
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+  padding: 0.5rem 0;
+}
+
+#copy,
+#code {
+  font: 0.9375rem / var(--row) var(--mono);
+  tab-size: 2;
+  white-space: pre;
+}
+
+#copy {
+  counter-reset: line;
+}
+
+.line {
+  height: var(--row);
+  padding: 0 1rem 0 4rem;
+  counter-increment: line;
+}
+
+.line::before {
+  position: absolute;
+  left: 0;
+  width: 3rem;
+  color: var(--quiet);
+  content: counter(line);
+  text-align: right;
+}
+
+#code {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0.5rem 1rem 0 4rem;
+  overflow: hidden;
+  border: 0;
+  outline: 0;
+  background: none;
+  caret-color: var(--ink);
+  color: transparent;
+  resize: none;
+}
+
+#code::selection {
+  background: color-mix(in srgb, var(--yellow) 45%, transparent);
+}
+
+.probe {
+  position: absolute;
+  visibility: hidden;
+}
+
+.keyword {
+  color: var(--keyword);
+  font-weight: 700;
+}
+
+.string {
+  color: var(--string);
+}
+
+.number {
+  color: var(--number);
+}
+
+.upper {
+  color: var(--upper);
+}
+
+.call {
+  color: var(--call);
+}
+
+.comment {
+  color: var(--quiet);
+  font-style: italic;
+}
+
+.error {
+  text-decoration: underline wavy var(--error);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 3px;
+}
+
+.warning {
+  text-decoration: underline wavy var(--warning);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 3px;
+}
+
+.message {
+  padding-left: 2rem;
+  font-family: "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+.of-error {
+  color: var(--error);
+}
+
+.of-warning {
+  color: var(--warning);
+}
+
+.type {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  min-height: 2.25rem;
+  margin: 0;
+  padding: 0.4rem 1rem;
+  overflow-x: auto;
+  border-top: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.type span {
+  color: var(--quiet);
+}
+
+#tip {
+  position: fixed;
+  z-index: 1;
+  max-width: min(40rem, calc(100vw - 16px));
+  padding: 0.35rem 0.6rem;
+  background: var(--ink);
+  color: var(--paper);
+  font: 0.875rem/1.4 var(--mono);
+  pointer-events: none;
+}
+
+/* Problems */
+
+#problems {
+  max-height: 40%;
+  padding: 0.25rem 1rem;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+}
+
+#problems p {
+  margin: 0.25rem 0;
+}
+
+#problems ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#problems li {
+  padding: 0.5rem 0;
+}
+
+#problems li + li {
+  border-top: 1px solid var(--line);
+}
+
+#problems button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 700;
+  text-align: left;
+}
+
+#problems button:hover {
+  text-decoration: underline;
+}
+
+/* Results */
+
+[role="tabpanel"] {
+  flex: 1;
+  min-height: 0;
+  padding: 0.75rem 1rem;
+  overflow: auto;
+  background: var(--paper);
+}
+
+#panel-output,
+#panel-wat {
+  display: flex;
+  flex-direction: column;
+}
+
+#state,
+#wat-state {
+  margin: 0 0 0.5rem;
+  color: var(--quiet);
+}
+
+#state button {
+  min-height: 0;
+  padding: 0 0.5rem;
+}
+
+pre {
+  margin: 0;
+  overflow: auto;
+  color: var(--ink);
+  font: 0.875rem/1.45 var(--mono);
+}
+
+#output,
+#wat {
+  flex: 1;
+}
+
+#switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  border: 0;
+}
+
+#switches legend {
+  padding: 0;
+  font-weight: 700;
+}
+
+#switches label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+}
+
+code {
+  font: 0.9em var(--mono);
+}
+
+h2 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+h2:first-child {
+  margin-top: 0;
+}
+
+/* One column, in which the page scrolls */
+
+@media (max-width: 800px) {
+  body {
+    height: auto;
+  }
+
+  header {
+    flex-wrap: wrap;
+  }
+
+  header p {
+    flex: none;
+    order: 1;
+    width: 100%;
+  }
+
+  h1 {
+    flex: 1;
+  }
+
+  main {
+    display: block;
+  }
+
+  .editor {
+    height: 55vh;
+  }
+
+  .bar {
+    padding: 0.5rem;
+  }
+
+  .bar button,
+  select {
+    padding: 0 0.7rem;
+  }
+
+  select {
+    margin-left: 0;
+  }
+
+  /* Smaller text would make phones zoom in when the field gets the focus. */
+  #copy,
+  #code {
+    font-size: 1rem;
+  }
+
+  .line,
+  #code {
+    padding-left: 2.75rem;
+  }
+
+  .line::before {
+    width: 2rem;
+  }
+
+  #problems {
+    max-height: none;
+  }
+
+  .read {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  [role="tabpanel"] {
+    min-height: 40vh;
+  }
+
+  #wat {
+    max-height: 70vh;
+  }
+}
