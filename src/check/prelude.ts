@@ -1,4 +1,5 @@
 import { Diagnostics } from "../diagnostics.js";
+import type { Program } from "../syntax/ast.js";
 import { parse } from "../syntax/parser.js";
 import { type Checked, type Globals, infer } from "./infer.js";
 import { Class, Float, Fn, Int, type Scheme, Str, type Type, type TypeVar, Unit, freshVar, primitiveTypes, prune } from "./types.js";
@@ -277,10 +278,10 @@ function builtins(): Globals {
   };
 }
 
-let checked: Checked | undefined;
+let checked: (Checked & { readonly program: Program }) | undefined;
 
 /** The checked prelude. It is the same for every program, so it is read once. */
-export function prelude(): Checked {
+export function prelude(): Checked & { readonly program: Program } {
   if (checked) return checked;
   const diagnostics = new Diagnostics();
   const { program } = parse(preludeText, diagnostics);
@@ -290,8 +291,8 @@ export function prelude(): Checked {
   for (const name of primitives) if (name.startsWith("__")) result.globals.values.delete(name);
   // Its text is not shown to anyone, so error messages must not point into it.
   for (const binding of result.globals.values.values()) binding.scheme = withoutOrigins(binding.scheme);
-  checked = result;
-  return result;
+  checked = { ...result, program };
+  return checked;
 }
 
 function withoutOrigins({ vars, type }: Scheme): Scheme {

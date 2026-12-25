@@ -1,0 +1,10 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`pattern matching > uses the same body for an arm that is reached in several ways 1`] = `
+[
+  "["same", "second is B", "first is A", "first is A"]",
+  "["first is B, then A", "second is B", "first is B, then C", "first is B, then D"]",
+  "["first is C", "second is B", "first is C", "first is C"]",
+  "["first is D", "second is B", "first is D", "first is D"]",
+]
+`;
