@@ -14,6 +14,7 @@ export interface Options {
 
 export const allOptimizations: Options = { loops: true };
 export const noOptimizations: Options = { loops: false };
+export const optimizations = Object.keys(allOptimizations) as (keyof Options)[];
 
 export interface Compiled {
   readonly wasm: Uint8Array<ArrayBuffer>;
