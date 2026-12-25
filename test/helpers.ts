@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { allOptimizations, compileChecked, noOptimizations } from "../src/compile.js";
+import { format } from "../src/format/format.js";
 import { RuntimeError, runModule } from "../src/host.js";
 import { interpret } from "../src/interpret.js";
 import { check } from "../src/check/check.js";
@@ -59,4 +60,26 @@ export function run(text: string): string[] {
     expect(compiled, JSON.stringify(options)).toEqual(interpreted);
   }
   return interpreted;
+}
+
+/** A syntax tree without positions, to compare what two texts mean. */
+export function meaning(text: string): unknown {
+  const diagnostics = new Diagnostics();
+  const { program } = parse(text, diagnostics);
+  expect(diagnostics.list.map((d) => d.message)).toEqual([]);
+  return JSON.parse(JSON.stringify(program, (key, value: unknown) => {
+    if (key === "span" || key === "opSpan") return undefined;
+    return typeof value === "bigint" ? `${value}n` : Object.is(value, -0) ? "-0" : value;
+  }));
+}
+
+/** Formats a program and checks what has to hold for every program. */
+export function formatted(text: string): string {
+  const { program, comments } = parse(text, new Diagnostics());
+  const once = format(program, comments, text);
+  expect(meaning(once)).toEqual(meaning(text));
+  const again = parse(once, new Diagnostics());
+  expect(format(again.program, again.comments, once)).toBe(once);
+  expect(again.comments.map((c) => c.text)).toEqual(comments.map((c) => c.text));
+  return once;
 }

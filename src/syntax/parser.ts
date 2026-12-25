@@ -212,7 +212,7 @@ class Parser {
   }
 
   private endOfLine(what: string): void {
-    if (this.token.newlineBefore || this.atEnd()) return;
+    if (this.accept(";") || this.token.newlineBefore || this.atEnd()) return;
     this.fail(`expected a new line after this ${what}`);
   }
 
@@ -317,7 +317,10 @@ class Parser {
       }
       items.push(this.nested(item));
       if (!this.accept(",") && !this.is(close)) {
-        this.fail(`expected \`,\` or \`${close}\``, { related: [{ span: open, text: "inside this" }] });
+        this.fail(`expected \`,\` or \`${close}\``, {
+          related: [{ span: open, text: "inside this" }],
+          help: close === ">" && this.is(">=") ? "put a space between `>` and `=`" : undefined,
+        });
       }
     }
     this.next();

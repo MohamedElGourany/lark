@@ -1,8 +1,6 @@
 // A short tour of Lark.
 
-type Shape
-  = Circle(Float)
-  | Rectangle(width: Float, height: Float)
+type Shape = Circle(Float) | Rectangle(width: Float, height: Float)
 
 fn area(shape) = match shape {
   Circle(r) => 3.14159 * r * r

@@ -174,7 +174,8 @@ fn sort_by(xs, before) = {
     ([], _) => onto(done, ys)
     (_, []) => onto(done, xs)
     ([x, ..more], [y, ..others]) =>
-      if before(y, x) then merge(xs, others, [y, ..done]) else merge(more, ys, [x, ..done])
+      if before(y, x) then merge(xs, others, [y, ..done])
+      else merge(more, ys, [x, ..done])
   }
   fn pass(lists, done) = match lists {
     [a, b, ..rest] => pass(rest, [merge(a, b, []), ..done])
@@ -235,12 +236,10 @@ fn split(text, separator) = {
   let size = string_length(separator)
   let last = string_length(text) - size
   fn go(start, at, done) =
-    if at > last then
-      reverse([substring(text, start, string_length(text)), ..done])
+    if at > last then reverse([substring(text, start, string_length(text)), ..done])
     else if substring(text, at, at + size) == separator then
       go(at + size, at + size, [substring(text, start, at), ..done])
-    else
-      go(start, at + 1, done)
+    else go(start, at + 1, done)
   if size == 0 then map(range(0, string_length(text)), fn(i) => substring(text, i, i + 1))
   else go(0, 0, [])
 }
@@ -253,7 +252,9 @@ fn parse_int(text) = {
   // Counting below zero reaches the smallest number, which has no positive counterpart.
   fn go(at, value) =
     if at == size then
-      if negative then Some(value) else if value == -9223372036854775808 then None else Some(-value)
+      if negative then Some(value)
+      else if value == -9223372036854775808 then None
+      else Some(-value)
     else {
       let digit = char_code(text, at) - 48
       if digit < 0 || digit > 9 then None
