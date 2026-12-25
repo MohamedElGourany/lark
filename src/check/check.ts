@@ -14,6 +14,8 @@ export interface CheckResult {
   /** In the order of the source. The program can be compiled if none of them is an error. */
   readonly diagnostics: readonly Diagnostic[];
   readonly ok: boolean;
+  /** Whether the text could at least be read, even if its types are wrong. */
+  readonly syntaxOk: boolean;
 }
 
 /** Reads and checks a program. With `needsMain`, it must also have something to run. */
@@ -28,16 +30,17 @@ export function check(text: string, options: { needsMain?: boolean } = {}): Chec
       help: "split it up with `let`",
     });
     const checked = infer({ definitions: [] }, prelude().globals, new Diagnostics());
-    return { program: { definitions: [] }, comments: [], checked, diagnostics: diagnostics.sorted(), ok: false };
+    return { program: { definitions: [] }, comments: [], checked, diagnostics: diagnostics.sorted(), ok: false, syntaxOk: false };
   }
 }
 
 function checkWith(diagnostics: Diagnostics, text: string, needsMain: boolean): CheckResult {
   const { program, comments } = parse(text, diagnostics);
+  const syntaxOk = diagnostics.errorCount === 0;
   const checked = infer(program, prelude().globals, diagnostics);
   checkCoverage(checked, diagnostics);
   checkMain(program, checked, diagnostics, needsMain);
-  return { program, comments, checked, diagnostics: diagnostics.sorted(), ok: diagnostics.errorCount === 0 };
+  return { program, comments, checked, diagnostics: diagnostics.sorted(), ok: diagnostics.errorCount === 0, syntaxOk };
 }
 
 function checkMain(program: Program, checked: Checked, diagnostics: Diagnostics, needed: boolean): void {
