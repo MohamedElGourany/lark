@@ -1,0 +1,40 @@
+// A short tour of Lark.
+
+type Shape
+  = Circle(Float)
+  | Rectangle(width: Float, height: Float)
+
+fn area(shape) = match shape {
+  Circle(r) => 3.14159 * r * r
+  Rectangle(width: w, height: h) => w * h
+}
+
+type Tree<a> = Leaf | Node(Tree<a>, a, Tree<a>)
+
+fn insert(tree, value) = match tree {
+  Leaf => Node(Leaf, value, Leaf)
+  Node(left, here, right) =>
+    if value < here then Node(insert(left, value), here, right)
+    else if value > here then Node(left, here, insert(right, value))
+    else tree
+}
+
+fn to_list(tree) = {
+  // Walking from the right builds the list without joining any.
+  fn walk(tree, rest) = match tree {
+    Leaf => rest
+    Node(left, value, right) => walk(left, [value, ..walk(right, rest)])
+  }
+  walk(tree, [])
+}
+
+fn main() = {
+  let shapes = [Circle(1.0), Rectangle(width: 2.0, height: 3.5)]
+  print("areas: " ++ show(map(shapes, area)))
+
+  let sorted = [5, 3, 8, 1, 4] |> fold(Leaf, insert) |> to_list
+  print("sorted: " ++ show(sorted))
+
+  let total = range(1, 101) |> filter(fn(n) => n % 3 == 0) |> sum
+  print("multiples of three up to 100 add up to " ++ show(total))
+}

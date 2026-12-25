@@ -1,0 +1,38 @@
+{
+  "name": "lark-lang",
+  "version": "0.1.0",
+  "description": "A small typed functional language that compiles to WebAssembly.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "lark": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MohamedElGourany/lark.git"
+  },
+  "keywords": [
+    "compiler",
+    "webassembly",
+    "wasm-gc",
+    "functional-programming",
+    "type-inference"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "binaryen": "^134.0.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

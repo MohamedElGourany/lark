@@ -1,0 +1,157 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`syntax errors > explains: block without a value 1`] = `
+"error: a block ends with the value it stands for
+ --> test.lark:2:3
+  |
+2 |   let x = 1
+  |   ^^^^^^^^^ this is a definition, not a value
+  = add an expression as its last line, or \`()\` if there is nothing to return"
+`;
+
+exports[`syntax errors > explains: chained comparison 1`] = `
+"error: comparisons cannot be chained
+ --> test.lark:1:15
+  |
+1 | let x = 1 < 2 < 3
+  |               ^ found \`<\`
+  = write \`a < b && b < c\`"
+`;
+
+exports[`syntax errors > explains: code outside main 1`] = `
+"error: expected a definition: \`fn\`, \`let\` or \`type\`
+ --> test.lark:1:1
+  |
+1 | print("hi")
+  | ^^^^^ found \`print\`
+  = code that should run goes in \`fn main() = ...\`"
+`;
+
+exports[`syntax errors > explains: function with braces 1`] = `
+"error: expected \`=\` before the body of the function
+ --> test.lark:1:9
+  |
+1 | fn f(x) {
+  |         ^ found \`{\`
+  = write \`fn f(...) = ...\`"
+`;
+
+exports[`syntax errors > explains: missing else 1`] = `
+"error: expected \`else\` after the first branch
+ --> test.lark:1:20
+  |
+1 | let x = if a then b
+  |                    ^ found the end of the file
+  = an \`if\` always has a value, so it needs both branches"
+`;
+
+exports[`syntax errors > explains: mixed labels 1`] = `
+"error: either every field has a label, or none has
+ --> test.lark:1:20
+  |
+1 | type P = P(x: Int, Int)
+  |                    ^^^ found \`Int\`"
+`;
+
+exports[`syntax errors > explains: number out of range 1`] = `
+"error: this number does not fit in an \`Int\`
+ --> test.lark:1:9
+  |
+1 | let x = 9223372036854775808
+  |         ^^^^^^^^^^^^^^^^^^^
+  = the largest \`Int\` is 9223372036854775807"
+`;
+
+exports[`syntax errors > explains: return 1`] = `
+"error: \`return\` is not a word of this language
+ --> test.lark:2:3
+  |
+2 |   return x
+  |   ^^^^^^
+  = there is no \`return\`: a function returns the value of its body"
+`;
+
+exports[`syntax errors > explains: single quotes 1`] = `
+"error: strings are written with double quotes
+ --> test.lark:1:9
+  |
+1 | let x = 'a'
+  |         ^^^"
+`;
+
+exports[`syntax errors > explains: unclosed string 1`] = `
+"error: this string is never closed
+ --> test.lark:1:9
+  |
+1 | let x = "abc
+  |         ^^^^
+  = add a \`"\` at its end"
+`;
+
+exports[`syntax errors > explains: value called _ 1`] = `
+"error: \`_\` has no value: it can only be used in a pattern
+ --> test.lark:1:9
+  |
+1 | let x = _
+  |         ^"
+`;
+
+exports[`syntax errors > points at the brace that was never closed 1`] = `
+"error: expected \`}\`
+ --> test.lark:3:4
+  |
+1 | fn f(x) = {
+  |           - to close this
+2 |   let y = x
+3 |   y
+  |    ^ found the keyword \`fn\`
+  = lines inside braces are indented"
+`;
+
+exports[`syntax errors > reports each mistake once and goes on 1`] = `
+"error: expected an expression
+ --> test.lark:2:10
+  |
+2 |   let x =
+  |          ^ found the keyword \`let\`
+
+error: \`a\` is bound twice
+ --> test.lark:7:14
+  |
+7 | fn second(a, a) = match a {
+  |           - first here
+  |              ^
+
+error: a decimal number cannot be a pattern
+ --> test.lark:8:3
+  |
+8 |   1.5 => "no"
+  |   ^^^ found \`1.5\`
+  = compare with a condition: \`x if x == 1.5 => ...\`
+
+error: the rest of a list comes last
+ --> test.lark:9:12
+  |
+9 |   [..rest, 1] => "no"
+  |      ---- the rest is here
+  |            ^ found \`1\`
+
+error: expected \`,\` or \`]\`
+  --> test.lark:13:17
+   |
+13 | let list = [1, 2
+   |            - inside this
+   |                 ^ found the keyword \`fn\`
+
+error: \`12abc\` is not a number
+  --> test.lark:14:14
+   |
+14 | fn third() = 12abc + 'x'
+   |              ^^^^^
+
+error: strings are written with double quotes
+  --> test.lark:14:22
+   |
+14 | fn third() = 12abc + 'x'
+   |                      ^^^"
+`;
