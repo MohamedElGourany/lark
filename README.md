@@ -26,7 +26,9 @@ fn main() =
 
 ## Try it
 
-You need Node.js 22 or newer. `npm install` only fetches tools for building and testing, of which Binaryen is the largest with 110 MB.
+**[Open the playground](https://mohamedelgourany.github.io/lark/)** and press Run. The compiler runs in your browser, so there is nothing to install.
+
+To run it on your own machine, you need Node.js 22 or newer. `npm install` only fetches tools for building and testing, of which Binaryen is the largest with 110 MB.
 
 ```sh
 git clone https://github.com/MohamedElGourany/lark
