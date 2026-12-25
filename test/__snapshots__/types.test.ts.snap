@@ -1,0 +1,412 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`coverage > points out cases that are never reached 1`] = `
+"warning: this case is never reached
+ --> test.lark:4:3
+  |
+4 |   (true, true) => 3
+  |   ^^^^^^^^^^^^ the cases before it cover everything it matches
+
+warning: this case is never reached
+ --> test.lark:6:3
+  |
+6 |   _ => 5
+  |   ^ the cases before it cover everything it matches"
+`;
+
+exports[`coverage > wants patterns outside of a match to fit everything 1`] = `
+"error: this pattern does not fit every value
+ --> test.lark:2:7
+  |
+2 |   let Some(y) = x
+  |       ^^^^^^^ \`None\` does not fit
+  = use \`match\` to say what happens in the other cases
+
+error: this pattern does not fit every value
+ --> test.lark:5:12
+  |
+5 | let g = fn([a]) => a
+  |            ^^^ \`[]\` does not fit
+  = use \`match\` to say what happens in the other cases"
+`;
+
+exports[`inference > does not generalize a value that takes work 1`] = `
+"error: the rest of this list should be \`List<Bool>\`, not \`List<Int>\`
+ --> test.lark:3:18
+  |
+2 | let a = [1, ..xs]
+  |          - \`Int\` because of this
+3 | let b = [true, ..xs]
+  |          ---- \`Bool\` because of this
+  |                  ^^ this is \`List<Int>\`
+  = the difference is \`Int\` here and \`Bool\` there"
+`;
+
+exports[`names > explains: ambiguous field 1`] = `
+"error: it is not clear which type this \`id\` belongs to
+ --> test.lark:3:11
+  |
+3 | fn f(v) = v.id
+  |           ^^^^
+  = \`A\` and \`B\` have such a field; add a type annotation where the value is introduced"
+`;
+
+exports[`names > explains: growing type 1`] = `
+"error: \`Nest\` contains itself with growing type arguments
+ --> test.lark:1:30
+  |
+1 | type Nest<a> = End | More(a, Nest<(a, a)>)
+  |                              ^^^^^^^^^^^^
+  = inside its own definition, a type is used with its own variables or with complete types"
+`;
+
+exports[`names > explains: missing and repeated fields 1`] = `
+"error: \`P\` also needs \`y\`
+ --> test.lark:2:9
+  |
+2 | let a = P(x: 1)
+  |         ^^^^^^^
+
+error: the field \`x\` is given twice
+ --> test.lark:3:17
+  |
+3 | let b = P(x: 1, x: 2, y: 3)
+  |           - first here
+  |                 ^"
+`;
+
+exports[`names > explains: misspelled constructor 1`] = `
+"error: there is no constructor \`Soem\`
+ --> test.lark:1:9
+  |
+1 | let x = Soem(1)
+  |         ^^^^
+  = did you mean \`Some\`?"
+`;
+
+exports[`names > explains: misspelled field 1`] = `
+"error: \`P\` has no field \`widht\`
+ --> test.lark:2:16
+  |
+2 | fn f(p: P) = p.widht
+  |                ^^^^^
+  = did you mean \`width\`?"
+`;
+
+exports[`names > explains: misspelled type 1`] = `
+"error: there is no type \`Strin\`
+ --> test.lark:1:9
+  |
+1 | fn f(x: Strin) = x
+  |         ^^^^^
+  = did you mean \`String\`?"
+`;
+
+exports[`names > explains: misspelled variable 1`] = `
+"error: there is no \`valeu\` here
+ --> test.lark:1:15
+  |
+1 | fn f(value) = valeu + 1
+  |               ^^^^^
+  = did you mean \`value\`?"
+`;
+
+exports[`names > explains: type arguments 1`] = `
+"error: \`List\` takes 1 type argument, but gets 0
+ --> test.lark:1:9
+  |
+1 | fn f(x: List) = x
+  |         ^^^^
+  = write \`List<a>\`
+
+error: \`Int\` takes 0 type arguments, but gets 1
+ --> test.lark:2:9
+  |
+2 | fn g(x: Int<Int>) = x
+  |         ^^^^^^^^"
+`;
+
+exports[`names > explains: type used as constructor 1`] = `
+"error: there is no constructor \`Shape\`
+ --> test.lark:2:9
+  |
+2 | let x = Shape(1)
+  |         ^^^^^
+  = \`Shape\` is a type; its values are made with \`Circle\` or \`Square\`"
+`;
+
+exports[`names > explains: unknown type variable 1`] = `
+"error: \`b\` is not a parameter of \`Box\`
+ --> test.lark:1:19
+  |
+1 | type Box<a> = Box(b)
+  |                   ^
+  = write \`type Box<a, b> = ...\`"
+`;
+
+exports[`type errors > explains: annotation too general 1`] = `
+"error: the annotation says that \`a\` can be any type, but it can only be \`Int\`
+ --> test.lark:1:4
+  |
+1 | fn f(x: a): a = x + 1
+  |    ^
+  |                     - because of this"
+`;
+
+exports[`type errors > explains: annotations that are the same 1`] = `
+"error: the annotation says that \`b\` can be any type, but it is always the same as \`a\`
+ --> test.lark:1:4
+  |
+1 | fn f(x: a, y: b) = [x, y]
+  |    ^"
+`;
+
+exports[`type errors > explains: both types, and where each came from 1`] = `
+"error: the argument of \`area\` should be \`Float\`, not \`String\`
+ --> test.lark:3:14
+  |
+1 | fn area(r) = 3.14 * r
+  |              ---- \`Float\` because of this
+2 |
+3 | let a = area("2")
+  |              ^^^ this is \`String\`"
+`;
+
+exports[`type errors > explains: branches 1`] = `
+"error: the two branches of this \`if\` have different types
+ --> test.lark:1:28
+  |
+1 | fn f(x) = if x then 1 else "one"
+  |                     - this is \`Int\`
+  |                            ^^^^^ this is \`String\`"
+`;
+
+exports[`type errors > explains: cases 1`] = `
+"error: the cases of this \`match\` have different types
+ --> test.lark:3:8
+  |
+2 |   0 => "zero"
+  |   - \`Int\` because of this
+  |        ------ the first case is \`String\`
+3 |   n => n
+  |        ^ this is \`Int\`"
+`;
+
+exports[`type errors > explains: comparing a type that holds functions 1`] = `
+"error: \`==\` does not work on \`T\`
+ --> test.lark:2:17
+  |
+2 | fn f(a: T, b) = a == b
+  |         - \`T\` because of this
+  |                 ^ \`T\` cannot be compared, because it contains a function"
+`;
+
+exports[`type errors > explains: comparing functions 1`] = `
+"error: \`==\` does not work on \`(a) -> a\`
+ --> test.lark:1:12
+  |
+1 | let same = abs == abs
+  |            ^^^ \`(a) -> a\` cannot be compared, because it contains a function"
+`;
+
+exports[`type errors > explains: constant that depends on itself 1`] = `
+"error: the value of \`a\` depends on itself
+ --> test.lark:1:5
+  |
+1 | let a = f()
+  |     ^
+  = the circle goes through \`f\`, \`b\`"
+`;
+
+exports[`type errors > explains: duplicate definitions 1`] = `
+"error: \`f\` is defined twice
+ --> test.lark:2:4
+  |
+1 | fn f() = 1
+  |    - first here
+2 | fn f() = 2
+  |    ^"
+`;
+
+exports[`type errors > explains: infinite type 1`] = `
+"error: the argument of \`f\` should be \`a\`, not \`List<a>\`
+ --> test.lark:1:13
+  |
+1 | fn f(x) = f([x])
+  |             ^^^ this is \`List<a>\`
+  = \`a\` would have to be the same as \`List<a>\`, which contains it"
+`;
+
+exports[`type errors > explains: main with parameters 1`] = `
+"error: \`main\` is a function without parameters
+ --> test.lark:1:4
+  |
+1 | fn main(args) = args
+  |    ^^^^
+  = write \`fn main() = ...\`"
+`;
+
+exports[`type errors > explains: mixed numbers 1`] = `
+"error: the two sides of \`*\` have different types
+ --> test.lark:1:15
+  |
+1 | let x = 1.5 * 2
+  |         --- this is \`Float\`
+  |               ^ this is \`Int\`
+  = write \`2.0\` to make it a \`Float\`"
+`;
+
+exports[`type errors > explains: not a function 1`] = `
+"error: \`x\` is not a function
+ --> test.lark:2:9
+  |
+1 | let x = 5
+  |         - \`Int\` because of this
+2 | let y = x(1)
+  |         ^ this is \`Int\`"
+`;
+
+exports[`type errors > explains: ordering lists 1`] = `
+"error: \`<\` does not work on \`List<Int>\`
+ --> test.lark:1:9
+  |
+1 | let x = [1] < [2]
+  |         ^^^ \`List<Int>\` has no order: only \`Int\`, \`Float\` and \`String\` do"
+`;
+
+exports[`type errors > explains: part of a type 1`] = `
+"error: the items of a list have the same type
+ --> test.lark:1:42
+  |
+1 | let xs: List<(Int, String)> = [(1, "a"), (2, 3)]
+  |                                -------- the first item is \`(Int, String)\`
+  |                                    --- \`String\` because of this
+  |                                          ^^^^^^ this is \`(Int, Int)\`
+  |                                              - \`Int\` because of this
+  = the difference is \`Int\` here and \`String\` there"
+`;
+
+exports[`type errors > explains: pattern of another type 1`] = `
+"error: this pattern fits \`Option<a>\`, but the value is \`Int\`
+ --> test.lark:2:3
+  |
+1 | fn f(x: Int) = match x {
+  |         --- \`Int\` because of this
+  |                      - this is \`Int\`
+2 |   Some(n) => n
+  |   ^^^^^^^ this is \`Option<a>\`
+
+error: this pattern fits \`Option<a>\`, but the value is \`Int\`
+ --> test.lark:3:3
+  |
+1 | fn f(x: Int) = match x {
+  |         --- \`Int\` because of this
+  |                      - this is \`Int\`
+2 |   Some(n) => n
+3 |   None => 0
+  |   ^^^^ this is \`Option<a>\`"
+`;
+
+exports[`type errors > explains: pipe 1`] = `
+"error: this is passed to \`length\`, which takes \`List<a>\` there, not \`String\`
+ --> test.lark:1:9
+  |
+1 | let n = "abc" |> length
+  |         ^^^^^ this is \`String\`"
+`;
+
+exports[`type errors > explains: print of a number 1`] = `
+"error: the argument of \`print\` should be \`String\`, not \`Int\`
+ --> test.lark:1:19
+  |
+1 | fn main() = print(42)
+  |                   ^^ this is \`Int\`
+  = turn a value into text with \`show(...)\`"
+`;
+
+exports[`type errors > explains: recursive function with two results 1`] = `
+"error: \`f\` returns \`Bool\`, but it is used as if it returns \`Int\`
+ --> test.lark:1:11
+  |
+1 | fn f(n) = if f(n - 1) == 0 then true else false
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this is \`Bool\`
+  |                          - \`Int\` because of this"
+`;
+
+exports[`type errors > explains: too few arguments 1`] = `
+"error: \`add\` takes 2 arguments, but gets 1
+ --> test.lark:2:11
+  |
+2 | let inc = add(1)
+  |           ^^^^^^ (a, a) -> a where a: Num
+  = arguments are given all at once; to fix some of them, write \`fn(x) => add(..., x)\`"
+`;
+
+exports[`type errors > explains: unused value 1`] = `
+"error: this value is not used
+ --> test.lark:2:3
+  |
+2 |   1 + 1
+  |   ^^^^^ this is \`Int\`
+  = only \`()\` can stand on a line of its own; to ignore a value, write \`let _ = ...\`"
+`;
+
+exports[`type errors > explains: wrong annotation 1`] = `
+"error: this should be \`String\`, but it is \`Int\`
+ --> test.lark:1:24
+  |
+1 | fn f(x: Int): String = x
+  |         --- \`Int\` because of this
+  |               ------ \`String\` is declared here
+  |                        ^ this is \`Int\`
+
+error: this should be \`Int\`, but it is \`String\`
+ --> test.lark:3:14
+  |
+3 | let s: Int = "a"
+  |        --- \`Int\` is declared here
+  |              ^^^ this is \`String\`"
+`;
+
+exports[`type errors > reports several at once 1`] = `
+"error: \`+\` does not work on \`String\`
+ --> test.lark:5:15
+  |
+5 |   let label = "price: " + price
+  |               ^^^^^^^^^ \`String\` is not a number
+  = join strings with \`++\`
+
+error: the items of a list have the same type
+ --> test.lark:6:26
+  |
+6 |   let sum = total([1, 2, "3"])
+  |                    - the first item is \`Int\`
+  |                          ^^^ this is \`String\`
+  = to put different types together, use a tuple: \`(1, "one")\`
+
+error: the condition of an \`if\` is a \`Bool\`, not \`Int\`
+ --> test.lark:7:6
+  |
+1 | fn total(prices) = fold(prices, 0, fn(a, b) => a + b)
+  |                                 - \`Int\` because of this
+...
+7 |   if sum then print(sum) else ()
+  |      ^^^ this is \`Int\`
+
+error: the argument of \`print\` should be \`String\`, not \`Int\`
+ --> test.lark:7:21
+  |
+1 | fn total(prices) = fold(prices, 0, fn(a, b) => a + b)
+  |                                 - \`Int\` because of this
+...
+7 |   if sum then print(sum) else ()
+  |                     ^^^ this is \`Int\`
+  = turn a value into text with \`show(...)\`
+
+error: there is no \`pritn\` here
+ --> test.lark:8:3
+  |
+8 |   pritn("done")
+  |   ^^^^^
+  = did you mean \`print\`?"
+`;
