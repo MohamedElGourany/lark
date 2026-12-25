@@ -6,7 +6,18 @@ import { boundNames } from "../syntax/ast.js";
 import { steps } from "../check/order.js";
 import type { Position, Source, Span } from "../syntax/source.js";
 import { Derived } from "./derive.js";
-import { type Exp, type Fn, type Global, type Join, type Local, type Module, type Prim, bool, local, unit } from "./ir.js";
+import {
+  type Exp,
+  type Fn,
+  type Global,
+  type Join,
+  type Local,
+  type Module,
+  type Prim,
+  bool,
+  local,
+  unit,
+} from "./ir.js";
 import { type Mono, Monos, type Substitution, matchTypes } from "./mono.js";
 
 /** The program grows with the number of types its definitions are used at. This keeps that in bounds. */
@@ -87,13 +98,15 @@ class Lowering {
     for (const group of this.user.groups) {
       if (group.kind !== "constant") continue;
       const binding = this.user.bindings.get(group.def)!;
-      if (binding.scheme.vars.length === 0) this.constants.get(binding)!.at(this.monos.from(binding.scheme.type, new Map()));
+      if (binding.scheme.vars.length === 0)
+        this.constants.get(binding)!.at(this.monos.from(binding.scheme.type, new Map()));
     }
     const type = this.monos.from(main.scheme.type, new Map());
     const fn = this.fns.get(main)!.versions.at(type);
     this.finishPending();
     const call: Exp = { kind: "call", fn, args: [] };
-    const body = fn.result === this.monos.unit ? call : this.prim("print", [this.derived.show(call, fn.result)], this.monos.unit);
+    const body =
+      fn.result === this.monos.unit ? call : this.prim("print", [this.derived.show(call, fn.result)], this.monos.unit);
     this.globals.sort((a, b) => a.order - b.order);
     return {
       monos: this.monos,
@@ -110,14 +123,20 @@ class Lowering {
     checked.groups.forEach((group, order) => {
       const base: Context = { checked, source, types: new Map(), env: undefined };
       if (group.kind === "fns") {
-        for (const def of group.defs) this.fns.set(checked.bindings.get(def)!, this.versionsOf(def, () => base, this.pending));
+        for (const def of group.defs)
+          this.fns.set(
+            checked.bindings.get(def)!,
+            this.versionsOf(def, () => base, this.pending),
+          );
         return;
       }
       const binding = checked.bindings.get(group.def)!;
       const versions = new Versions<Global>((type) => {
         const global: Global = { name: group.def.name.text, type };
         const types = this.versionTypes(binding, type, base);
-        this.pending.push(() => this.globals.push({ global, value: this.exp(group.def.value, { ...base, types }), order }));
+        this.pending.push(() =>
+          this.globals.push({ global, value: this.exp(group.def.value, { ...base, types }), order }),
+        );
         return global;
       });
       this.constants.set(binding, versions);
@@ -137,7 +156,9 @@ class Lowering {
     const versions = new Versions<Fn>((type) => {
       if (type.kind !== "fn") throw new Error("a function has a function type");
       if (++this.count > maxFunctions) {
-        throw new TooLarge(`this program needs more than ${maxFunctions} functions, one for each type they are used at`);
+        throw new TooLarge(
+          `this program needs more than ${maxFunctions} functions, one for each type they are used at`,
+        );
       }
       const fn: Fn = { name: def.name.text, params: [], result: type.result, body: unit };
       made.push(fn);
@@ -151,8 +172,17 @@ class Lowering {
     return { kind: "fns", versions };
   }
 
-  private fnBody(fn: Fn, params: readonly ast.Param[], body: ast.Expr, type: Mono & { kind: "fn" }, context: Context): void {
-    fn.params = params.map((p, i) => ({ name: p.pattern.kind === "name" ? p.pattern.name : "arg", type: type.params[i]! }));
+  private fnBody(
+    fn: Fn,
+    params: readonly ast.Param[],
+    body: ast.Expr,
+    type: Mono & { kind: "fn" },
+    context: Context,
+  ): void {
+    fn.params = params.map((p, i) => ({
+      name: p.pattern.kind === "name" ? p.pattern.name : "arg",
+      type: type.params[i]!,
+    }));
     const tests = params.map((p, i) => ({ on: fn.params[i]!, pattern: p.pattern }));
     fn.body = this.decide([{ tests, arm: 0, env: context.env }], context, (clause) =>
       this.exp(body, { ...context, env: clause.env }),
@@ -193,7 +223,12 @@ class Lowering {
         const { index, fields } = context.checked.constructors.get(expr)!;
         const type = this.typeOf(expr, context);
         if (fields.length === 0) return { kind: "make", type, index, args: [] };
-        return this.wrapper(`${type.key} ${index}`, expr.name, type, (args, result) => ({ kind: "make", type: result, index, args }));
+        return this.wrapper(`${type.key} ${index}`, expr.name, type, (args, result) => ({
+          kind: "make",
+          type: result,
+          index,
+          args,
+        }));
       }
       case "tuple": {
         if (expr.items.length === 0) return unit;
@@ -202,7 +237,10 @@ class Lowering {
       case "list": {
         const type = this.typeOf(expr, context);
         const end: Exp = expr.rest ? go(expr.rest) : { kind: "make", type, index: 0, args: [] };
-        return expr.items.reduceRight<Exp>((rest, item) => ({ kind: "make", type, index: 1, args: [go(item), rest] }), end);
+        return expr.items.reduceRight<Exp>(
+          (rest, item) => ({ kind: "make", type, index: 1, args: [go(item), rest] }),
+          end,
+        );
       }
       case "call":
         return this.call(expr.callee, expr.args.map(go), this.typeOf(expr, context), context);
@@ -300,7 +338,8 @@ class Lowering {
     }
     if (callee.kind === "var") {
       const binding = context.checked.uses.get(callee)!;
-      if (binding.kind === "builtin") return this.primitive(binding.name as Primitive, args, type, callee.span, context);
+      if (binding.kind === "builtin")
+        return this.primitive(binding.name as Primitive, args, type, callee.span, context);
       const entry = this.lookup(binding, context);
       if (entry?.kind === "fns") return { kind: "call", fn: entry.versions.at(this.typeOf(callee, context)), args };
     }
@@ -343,7 +382,13 @@ class Lowering {
       case "*":
       case "/": {
         const name = ({ "+": "add", "-": "sub", "*": "mul", "/": "div" } as const)[op];
-        return this.prim(type === monos.float ? `float.${name}` : `int.${name}`, [left, right], type, expr.opSpan, context);
+        return this.prim(
+          type === monos.float ? `float.${name}` : `int.${name}`,
+          [left, right],
+          type,
+          expr.opSpan,
+          context,
+        );
       }
       default: {
         const name = ({ "<": "lt", "<=": "le", ">": "gt", ">=": "ge" } as const)[op];
@@ -377,7 +422,9 @@ class Lowering {
         return fields(i + 1, base);
       });
     };
-    return expr.base ? this.bind("base", this.exp(expr.base, context), type, (base) => fields(0, base)) : fields(0, undefined);
+    return expr.base
+      ? this.bind("base", this.exp(expr.base, context), type, (base) => fields(0, base))
+      : fields(0, undefined);
   }
 
   // Blocks
@@ -432,7 +479,10 @@ class Lowering {
       return l;
     });
     const following = body({ ...context, env: { binding, entry: { kind: "values", versions }, next: context.env } });
-    return made.reduceRight<Exp>((rest, m) => ({ kind: "let", local: m.local, value: m.value(), body: rest }), following);
+    return made.reduceRight<Exp>(
+      (rest, m) => ({ kind: "let", local: m.local, value: m.value(), body: rest }),
+      following,
+    );
   }
 
   // Pattern matching
@@ -440,7 +490,11 @@ class Lowering {
   private match(expr: ast.MatchExpr, context: Context): Exp {
     const type = this.typeOf(expr, context);
     return this.bind("subject", this.exp(expr.subject, context), this.typeOf(expr.subject, context), (subject) => {
-      const clauses = expr.arms.map(({ pattern }, arm) => ({ tests: [{ on: subject, pattern }], arm, env: context.env }));
+      const clauses = expr.arms.map(({ pattern }, arm) => ({
+        tests: [{ on: subject, pattern }],
+        arm,
+        env: context.env,
+      }));
       const guards = expr.arms.map((arm) => arm.guard);
 
       // An arm can be reached in several ways. Those are found first, so that its body is only made once.
@@ -471,7 +525,11 @@ class Lowering {
         if (!join) return body;
         let env = context.env;
         names[i]!.forEach((n, k) => {
-          env = { binding: context.checked.bindings.get(n)!, entry: { kind: "local", local: join.params[k]! }, next: env };
+          env = {
+            binding: context.checked.bindings.get(n)!,
+            entry: { kind: "local", local: join.params[k]! },
+            next: env,
+          };
         });
         return { kind: "join", join, target: this.exp(expr.arms[i]!.body, { ...context, env }), body };
       }, tree);
@@ -500,7 +558,8 @@ class Lowering {
       return { kind: "if", condition, then: leaf(first), else: go(others) };
     }
 
-    const testOn = (clause: Clause, on: Local): ast.Pattern | undefined => clause.tests.find((t) => t.on === on)?.pattern;
+    const testOn = (clause: Clause, on: Local): ast.Pattern | undefined =>
+      clause.tests.find((t) => t.on === on)?.pattern;
     const interest = ({ on }: { on: Local }): number => others.filter((c) => testOn(c, on)).length;
     const { on, pattern } = first.tests.reduce((best, test) => (interest(test) > interest(best) ? test : best));
     const without = (clause: Clause): Clause => ({ ...clause, tests: clause.tests.filter((t) => t.on !== on) });
@@ -514,7 +573,8 @@ class Lowering {
         const [then, otherwise] = pattern.value ? [yes, no.map(without)] : [no.map(without), yes];
         return { kind: "if", condition: local(on), then: go(then), else: go(otherwise) };
       }
-      const literal: Exp = pattern.kind === "int" ? { kind: "int", value: pattern.value } : { kind: "string", value: pattern.value };
+      const literal: Exp =
+        pattern.kind === "int" ? { kind: "int", value: pattern.value } : { kind: "string", value: pattern.value };
       const condition = this.prim(`${pattern.kind}.eq`, [local(on), literal], this.monos.bool);
       return { kind: "if", condition, then: go(yes), else: go(no) };
     }
@@ -536,7 +596,12 @@ class Lowering {
       );
       return fields.reduceRight<Exp>((rest, f, field) => {
         if (!f) return rest;
-        return { kind: "let", local: f, value: { kind: "field", target: local(on), index, field, type: f.type }, body: rest };
+        return {
+          kind: "let",
+          local: f,
+          value: { kind: "field", target: local(on), index, field, type: f.type },
+          body: rest,
+        };
       }, body);
     };
     if (constructors.length === 1) return inside(0);
@@ -566,7 +631,10 @@ function settle(clause: Clause, checked: Checked): Clause {
 }
 
 /** The constructor a pattern asks for, with the patterns for its fields. */
-function viewOf(pattern: ast.Pattern | undefined, checked: Checked): { index: number; args: (ast.Pattern | undefined)[] } | undefined {
+function viewOf(
+  pattern: ast.Pattern | undefined,
+  checked: Checked,
+): { index: number; args: (ast.Pattern | undefined)[] } | undefined {
   switch (pattern?.kind) {
     case "tuple":
       return { index: 0, args: pattern.items };

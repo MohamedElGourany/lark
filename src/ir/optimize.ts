@@ -161,7 +161,8 @@ class Simplifier {
       case "callClosure": {
         const callee = exp.callee.kind === "local" ? this.known.get(exp.callee.local) : exp.callee;
         // It is known which function this is, so it can be called directly.
-        if (this.options.inline && callee?.kind === "closure") return this.call(callee.fn, [...callee.captured, ...exp.args]);
+        if (this.options.inline && callee?.kind === "closure")
+          return this.call(callee.fn, [...callee.captured, ...exp.args]);
         return exp;
       }
       default:
@@ -215,7 +216,28 @@ class Simplifier {
     if (this.options.fold) {
       if (condition.kind === "bool") return this.exp(condition.value ? then : otherwise);
       if (condition.kind === "let") return { ...condition, body: this.if_(condition.body, then, otherwise) };
-      if (condition.kind === "prim" && condition.op === "bool.not") return this.if_(condition.args[0]!, otherwise, then);
+      if (condition.kind === "prim" && condition.op === "bool.not")
+        return this.if_(condition.args[0]!, otherwise, then);
+      if (condition.kind === "if") {
+        const { condition: first, then: second, else: third } = condition;
+        // `a || b` and `a && b`. Branching right away saves computing a boolean only to look at it again.
+        if (second.kind === "bool" && second.value) {
+          return this.shared(then, (goThen) => ({
+            kind: "if",
+            condition: first,
+            then: goThen,
+            else: this.if_(third, goThen, otherwise),
+          }));
+        }
+        if (third.kind === "bool" && !third.value) {
+          return this.shared(otherwise, (goElse) => ({
+            kind: "if",
+            condition: first,
+            then: this.if_(second, then, goElse),
+            else: goElse,
+          }));
+        }
+      }
     }
     const a = this.exp(then);
     const b = this.exp(otherwise);
@@ -223,10 +245,28 @@ class Simplifier {
     return { kind: "if", condition, then: a, else: b };
   }
 
+  /** Lets a branch be used in two places without having its code twice. */
+  private shared(branch: Exp, use: (branch: Exp) => Exp): Exp {
+    const target = this.exp(branch);
+    if (isAtom(target)) return use(target);
+    const join: Join = { name: "shared", params: [] };
+    return {
+      kind: "join",
+      join,
+      target,
+      body: use({ kind: "jump", join, args: [], type: typeOf(target, this.round.module.monos) }),
+    };
+  }
+
   private switch_(exp: Exp & { kind: "switch" }): Exp {
     const on = this.exp(exp.on);
     if (!this.options.fold || on.kind !== "local") {
-      return { ...exp, on, cases: exp.cases.map((c) => ({ ...c, body: this.exp(c.body) })), otherwise: exp.otherwise && this.exp(exp.otherwise) };
+      return {
+        ...exp,
+        on,
+        cases: exp.cases.map((c) => ({ ...c, body: this.exp(c.body) })),
+        otherwise: exp.otherwise && this.exp(exp.otherwise),
+      };
     }
     const known = this.known.get(on.local);
     if (known?.kind === "make") {
@@ -294,7 +334,9 @@ class Simplifier {
     if (existing || versions.size >= maxVersions) return existing;
     const { params, body } = copy(fn);
     const param = params[index]!;
-    const captured = inner.params.slice(0, inner.params.length - closureArity(param.type)).map((p): Local => ({ ...p }));
+    const captured = inner.params
+      .slice(0, inner.params.length - closureArity(param.type))
+      .map((p): Local => ({ ...p }));
     const made: Fn = {
       name: `${fn.name}.${inner.name}`,
       params: [...params.slice(0, index), ...captured, ...params.slice(index + 1)],
@@ -306,7 +348,12 @@ class Simplifier {
       if (e.kind !== "call" || e.fn !== fn) return e;
       return { ...e, fn: made, args: [...e.args.slice(0, index), ...captured.map(local), ...e.args.slice(index + 1)] };
     };
-    const value: Exp = { kind: "closure", fn: inner, captured: captured.map(local), type: typeOf(closure, module.monos) };
+    const value: Exp = {
+      kind: "closure",
+      fn: inner,
+      captured: captured.map(local),
+      type: typeOf(closure, module.monos),
+    };
     made.body = { kind: "let", local: param, value, body: callVersion(body) };
     versions.set(key, made);
     return made;
@@ -429,10 +476,13 @@ function foldPrim(exp: Exp & { kind: "prim" }): Exp {
   if (a?.kind === "string" && exp.op === "string.length") return int(BigInt(a.value.length));
   // Only with integers. For a float, `x + 0.0` is not `x` if `x` is -0.0.
   if (b?.kind === "int") {
-    const same = (b.value === 0n && ["int.add", "int.sub", "int.or", "int.shl", "int.shr"].includes(exp.op)) || (b.value === 1n && ["int.mul", "int.div"].includes(exp.op));
+    const same =
+      (b.value === 0n && ["int.add", "int.sub", "int.or", "int.shl", "int.shr"].includes(exp.op)) ||
+      (b.value === 1n && ["int.mul", "int.div"].includes(exp.op));
     if (same) return a!;
   }
-  if (a?.kind === "int" && ((a.value === 0n && exp.op === "int.add") || (a.value === 1n && exp.op === "int.mul"))) return b!;
+  if (a?.kind === "int" && ((a.value === 0n && exp.op === "int.add") || (a.value === 1n && exp.op === "int.mul")))
+    return b!;
   return exp;
 }
 

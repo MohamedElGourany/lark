@@ -49,7 +49,9 @@ export class Monos {
   }
 
   fn(params: readonly Mono[], result: Mono): Mono & { kind: "fn" } {
-    return this.keep({ kind: "fn", params, result, key: `(${keys(params)}) -> ${result.key}` }) as Mono & { kind: "fn" };
+    return this.keep({ kind: "fn", params, result, key: `(${keys(params)}) -> ${result.key}` }) as Mono & {
+      kind: "fn";
+    };
   }
 
   data(type: DataType, args: readonly Mono[]): Mono {

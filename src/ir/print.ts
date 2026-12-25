@@ -3,7 +3,9 @@ import { quote } from "../syntax/lexer.js";
 
 /** Writes the intermediate code of a module, for debugging the compiler. */
 export function printModule(module: Module): string {
-  const globals = module.globals.map(({ global, value }) => `global ${global.name}: ${global.type.key} =\n  ${print(value, 1)}`);
+  const globals = module.globals.map(
+    ({ global, value }) => `global ${global.name}: ${global.type.key} =\n  ${print(value, 1)}`,
+  );
   return [...globals, ...reachableFns(module).map(printFn)].join("\n\n");
 }
 

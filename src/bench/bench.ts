@@ -2,9 +2,10 @@ import { type Options, allOptimizations, compile, noOptimizations, optimizations
 import { load } from "../host.js";
 import { type Benchmark, benchmarks } from "./programs.js";
 
-/** Both sides run until they are fully optimized by the engine, and then for this long. */
+/** For how many milliseconds each program runs before anything is measured, so that the engine has optimized it. */
 const warmUp = 400;
-const measured = 600;
+/** For how long all the programs of a line are measured. They take turns, so that a busy machine affects them alike. */
+const measured = 1500;
 
 /**
  * Measures compiled Lark next to JavaScript in the same process. With `--switches`, measures what each
@@ -32,10 +33,10 @@ function compareWithJs(chosen: readonly Benchmark[], say: (line: string) => void
     const expected = js();
     const actual = program();
     if (actual !== expected) throw new Error(`${name}: Lark gives ${actual} and JavaScript ${expected}`);
-    const ours = median(program);
-    const theirs = median(js);
+    const [ours, theirs] = medians([program, js]) as [number, number];
     const ratio = theirs / ours;
-    const verdict = ratio > 1.1 ? `${ratio.toFixed(1)}x faster` : ratio < 0.91 ? `${(1 / ratio).toFixed(1)}x slower` : "about equal";
+    const verdict =
+      ratio > 1.1 ? `${ratio.toFixed(1)}x faster` : ratio < 0.91 ? `${(1 / ratio).toFixed(1)}x slower` : "about equal";
     say(row(name, ours.toFixed(1), theirs.toFixed(1), verdict, about));
   }
 }
@@ -46,11 +47,12 @@ function compareSwitches(chosen: readonly Benchmark[], say: (line: string) => vo
     ...optimizations.map((name): [string, Options] => [`no ${name}`, { ...allOptimizations, [name]: false }]),
     ["none", noOptimizations],
   ];
-  const line = (cells: readonly string[]): string => cells.map((c, i) => (i === 0 ? c.padEnd(12) : c.padStart(14))).join("");
+  const line = (cells: readonly string[]): string =>
+    cells.map((c, i) => (i === 0 ? c.padEnd(12) : c.padStart(14))).join("");
   say(line(["", ...variants.map(([name]) => name)]));
   for (const { name, lark } of chosen) {
-    const times = variants.map(([, options]) => median(prepare(lark, options)).toFixed(1));
-    say(line([name, ...times]));
+    const times = medians(variants.map(([, options]) => prepare(lark, options)));
+    say(line([name, ...times.map((t) => t.toFixed(1))]));
   }
 }
 
@@ -68,16 +70,19 @@ function prepare(text: string, options: Options): () => string {
   };
 }
 
-function median(work: () => unknown): number {
-  const start = performance.now();
-  while (performance.now() - start < warmUp) work();
-  const times: number[] = [];
-  const from = performance.now();
-  while (performance.now() - from < measured || times.length < 5) {
-    const before = performance.now();
-    work();
-    times.push(performance.now() - before);
+function medians(programs: readonly (() => unknown)[]): number[] {
+  for (const program of programs) {
+    const start = performance.now();
+    while (performance.now() - start < warmUp) program();
   }
-  times.sort((a, b) => a - b);
-  return times[times.length >> 1]!;
+  const times = programs.map((): number[] => []);
+  const start = performance.now();
+  for (let turn = 0; turn < 7 || performance.now() - start < measured; turn++) {
+    programs.forEach((program, i) => {
+      const before = performance.now();
+      program();
+      times[i]!.push(performance.now() - before);
+    });
+  }
+  return times.map((all) => all.sort((a, b) => a - b)[all.length >> 1]!);
 }

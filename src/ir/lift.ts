@@ -47,7 +47,7 @@ function collect(exp: Exp, into: Fn[]): void {
 function findCaptured(fns: readonly Fn[]): Map<Fn, Set<Local>> {
   const infos = fns.map((fn) => ({ fn, ...mentions(fn) }));
   const captured = new Map(infos.map(({ fn }) => [fn, new Set<Local>()]));
-  for (let changed = true; changed; ) {
+  for (let changed = true; changed;) {
     changed = false;
     for (const { fn, used, bound, fns: mentioned } of infos) {
       const mine = captured.get(fn)!;

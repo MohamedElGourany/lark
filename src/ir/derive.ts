@@ -54,7 +54,10 @@ export class Derived {
       });
       // The last comparison is in tail position, so comparing long lists does not use up the stack.
       const last = parts.pop();
-      return parts.reduceRight<Exp>((rest, p) => ({ kind: "if", condition: p, then: rest, else: bool(false) }), last ?? bool(true));
+      return parts.reduceRight<Exp>(
+        (rest, p) => ({ kind: "if", condition: p, then: rest, else: bool(false) }),
+        last ?? bool(true),
+      );
     };
     fn.body =
       all.length === 1
@@ -64,7 +67,12 @@ export class Derived {
             on: local(a),
             cases: all.map((_, index) => ({
               index,
-              body: { kind: "switch", on: local(b), cases: [{ index, body: sameFields(index) }], otherwise: bool(false) },
+              body: {
+                kind: "switch",
+                on: local(b),
+                cases: [{ index, body: sameFields(index) }],
+                otherwise: bool(false),
+              },
             })),
             otherwise: undefined,
           };
@@ -138,7 +146,13 @@ export class Derived {
   private writeList(x: Local, item: Mono): Exp {
     const { unit: result } = this.monos;
     const list = x.type;
-    const field = (l: Local, i: number, type: Mono): Exp => ({ kind: "field", target: local(l), index: 1, field: i, type });
+    const field = (l: Local, i: number, type: Mono): Exp => ({
+      kind: "field",
+      target: local(l),
+      index: 1,
+      field: i,
+      type,
+    });
     const rest: Local = { name: "rest", type: list };
     const more: Fn = { name: "write rest", params: [rest], result, body: unit };
     more.body = {
@@ -150,7 +164,11 @@ export class Derived {
           index: 1,
           body: this.sequence(
             this.writeText(", "),
-            this.sequence(this.write(field(rest, 0, item), item), { kind: "call", fn: more, args: [field(rest, 1, list)] }),
+            this.sequence(this.write(field(rest, 0, item), item), {
+              kind: "call",
+              fn: more,
+              args: [field(rest, 1, list)],
+            }),
           ),
         },
       ],

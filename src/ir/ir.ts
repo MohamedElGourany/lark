@@ -58,7 +58,13 @@ export type Exp =
   | { readonly kind: "global"; readonly global: Global }
   | { readonly kind: "let"; readonly local: Local; readonly value: Exp; readonly body: Exp }
   /** `at` is where to blame a failure. `type` is the type of the result. */
-  | { readonly kind: "prim"; readonly op: Prim; readonly args: readonly Exp[]; readonly type: Mono; readonly at?: Position }
+  | {
+      readonly kind: "prim";
+      readonly op: Prim;
+      readonly args: readonly Exp[];
+      readonly type: Mono;
+      readonly at?: Position;
+    }
   | { readonly kind: "if"; readonly condition: Exp; readonly then: Exp; readonly else: Exp }
   /** `on` is a local. Without `otherwise`, the cases are all there are. */
   | {
@@ -70,7 +76,13 @@ export type Exp =
   /** Makes a tuple or a value of a data type. */
   | { readonly kind: "make"; readonly type: Mono; readonly index: number; readonly args: readonly Exp[] }
   /** Reads a field of a value that is known to have this constructor. */
-  | { readonly kind: "field"; readonly target: Exp; readonly index: number; readonly field: number; readonly type: Mono }
+  | {
+      readonly kind: "field";
+      readonly target: Exp;
+      readonly index: number;
+      readonly field: number;
+      readonly type: Mono;
+    }
   | { readonly kind: "call"; readonly fn: Fn; readonly args: readonly Exp[] }
   | { readonly kind: "callClosure"; readonly callee: Exp; readonly args: readonly Exp[]; readonly type: Mono }
   /** A function as a value. `captured` are its first arguments. */

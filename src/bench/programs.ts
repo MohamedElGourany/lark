@@ -16,6 +16,15 @@ interface JsTree {
   readonly right: JsTree | null;
 }
 
+function arrayWork(size: number): number {
+  const numbers: number[] = [];
+  for (let i = 0; i < size; i++) numbers.push(i);
+  return numbers
+    .map((x) => x * 3)
+    .filter((x) => x % 2 === 0)
+    .reduce((sum, x) => sum + x, 0);
+}
+
 export const benchmarks: readonly Benchmark[] = [
   {
     name: "calls",
@@ -153,7 +162,8 @@ fn main() = depth(fill(Leaf, 30000, 42))
         if (key > tree.key) return { left: tree.left, key: tree.key, right: insert(tree.right, key) };
         return tree;
       };
-      const depth = (tree: JsTree | null): number => (tree === null ? 0 : 1 + Math.max(depth(tree.left), depth(tree.right)));
+      const depth = (tree: JsTree | null): number =>
+        tree === null ? 0 : 1 + Math.max(depth(tree.left), depth(tree.right));
       let tree: JsTree | null = null;
       let seed = 42;
       for (let i = 0; i < 30_000; i++) {
@@ -165,7 +175,7 @@ fn main() = depth(fill(Leaf, 30000, 42))
   },
   {
     name: "queens",
-    about: "all solutions of the nine queens puzzle, with linked lists on both sides",
+    about: "all solutions of the eleven queens puzzle, with linked lists on both sides",
     lark: `fn safe(queen, distance, others) = match others {
   [] => true
   [other, ..rest] =>
@@ -185,7 +195,7 @@ fn place(row, placed, size) = {
   if row > size then 1 else try(1)
 }
 
-fn main() = place(1, [], 9)
+fn main() = place(1, [], 11)
 `,
     js: () => {
       const safe = (queen: number, placed: JsList<number> | null): boolean => {
@@ -203,25 +213,38 @@ fn main() = place(1, [], 9)
         }
         return found;
       };
-      return String(place(1, null, 9));
+      return String(place(1, null, 11));
     },
   },
   {
     name: "pipeline",
-    about: "map, filter and fold over a million numbers, with arrays in JavaScript",
-    lark: `fn main() =
-  range(0, 1000000)
+    about: "map, filter and fold over 1,000 numbers, 1,000 times, with array methods in JavaScript",
+    lark: `fn work(size) =
+  range(0, size)
     |> map(fn(x) => x * 3)
     |> filter(fn(x) => x % 2 == 0)
     |> fold(0, fn(total, x) => total + x)
+
+fn main() = range(0, 1000) |> fold(0, fn(total, i) => total + work(1000 + i % 2))
 `,
     js: () => {
-      const total = Array.from({ length: 1_000_000 }, (_, i) => i)
-        .map((x) => x * 3)
-        .filter((x) => x % 2 === 0)
-        .reduce((sum, x) => sum + x, 0);
+      let total = 0;
+      for (let i = 0; i < 1000; i++) total += arrayWork(1000 + (i % 2));
       return String(total);
     },
+  },
+  {
+    name: "long list",
+    about: "the same work once, on a million numbers",
+    lark: `fn work(size) =
+  range(0, size)
+    |> map(fn(x) => x * 3)
+    |> filter(fn(x) => x % 2 == 0)
+    |> fold(0, fn(total, x) => total + x)
+
+fn main() = work(1000000)
+`,
+    js: () => String(arrayWork(1_000_000)),
   },
   {
     name: "sorting",
