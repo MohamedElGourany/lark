@@ -466,7 +466,13 @@ h2:first-child {
   }
 
   .editor {
+    flex: none;
     height: 55vh;
+  }
+
+  /* Room to scroll to the result before the program has printed anything. */
+  .read {
+    min-height: 80vh;
   }
 
   .bar {

@@ -24,6 +24,9 @@ const state = element("state", HTMLElement);
 const wat = element("wat", HTMLElement);
 const watState = element("wat-state", HTMLElement);
 const switches = element("switches", HTMLElement);
+const result = element("result", HTMLElement);
+/** On narrow screens the result is below the program instead of next to it. */
+const narrow = matchMedia("(max-width: 800px)");
 
 const compiler = new Compiler();
 const editor = new Editor(element("code", HTMLTextAreaElement), element("copy", HTMLElement));
@@ -155,6 +158,7 @@ function run(): void {
   output.textContent = "";
   selectTab("output");
   state.textContent = "Running…";
+  if (narrow.matches) result.scrollIntoView();
   // A new worker each time: stopping a program means ending its worker.
   const worker = new Worker(new URL("./run.worker.js", import.meta.url), { type: "module" });
   setRunning(worker);
