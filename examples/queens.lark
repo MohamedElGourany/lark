@@ -1,0 +1,32 @@
+// Puts queens on a board so that none attacks another.
+
+fn safe(queen, distance, others) = match others {
+  [] => true
+  [other, ..rest] =>
+    queen != other && abs(queen - other) != distance && safe(queen, distance + 1, rest)
+}
+
+fn solutions(size) = {
+  fn place(count) =
+    if count == 0 then [[]]
+    else flat_map(place(count - 1), fn(placed) =>
+      range(1, size + 1)
+        |> filter(fn(queen) => safe(queen, 1, placed))
+        |> map(fn(queen) => [queen, ..placed]))
+  place(size)
+}
+
+fn draw(queens, size) = each(queens, fn(queen) =>
+  range(1, size + 1)
+    |> map(fn(column) => if column == queen then "Q" else ".")
+    |> join(" ")
+    |> print)
+
+fn main() = {
+  let all = solutions(8)
+  print(show(length(all)) ++ " solutions. The first one:")
+  match all {
+    [first, ..] => draw(first, 8)
+    [] => ()
+  }
+}

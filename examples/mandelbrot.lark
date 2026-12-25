@@ -1,0 +1,23 @@
+// The Mandelbrot set, drawn with characters. The numbers are never boxed.
+
+fn escapes(cx, cy) = {
+  fn go(x, y, n) =
+    if n == 1000 || x * x + y * y > 4.0 then n
+    else go(x * x - y * y + cx, 2.0 * x * y + cy, n + 1)
+  go(0.0, 0.0, 0)
+}
+
+let shades = " .:-=+*#%@"
+
+fn shade(n) = {
+  let at = if n == 1000 then 9 else min(n / 2, 8)
+  substring(shades, at, at + 1)
+}
+
+fn main() = each(range(0, 24), fn(row) => {
+  let cy = to_float(row) / 10.0 - 1.15
+  range(0, 72)
+    |> map(fn(column) => shade(escapes(to_float(column) / 26.0 - 2.1, cy)))
+    |> join("")
+    |> print
+})

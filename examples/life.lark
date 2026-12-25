@@ -1,0 +1,52 @@
+// Conway's Game of Life on an endless board: a list of the cells that are alive.
+
+type Cell = Cell(row: Int, column: Int)
+
+fn read(lines) = {
+  fn read_line(line, row) =
+    range(0, string_length(line))
+      |> filter(fn(column) => substring(line, column, column + 1) == "#")
+      |> map(fn(column) => Cell(row: row, column: column))
+  zip(lines, range(0, length(lines))) |> flat_map(fn((line, row)) => read_line(line, row))
+}
+
+fn neighbours(cell: Cell) =
+  range(-1, 2)
+    |> flat_map(fn(down) => range(-1, 2) |> map(fn(right) => (down, right)))
+    |> filter(fn(step) => step != (0, 0))
+    |> map(fn((down, right)) => Cell(row: cell.row + down, column: cell.column + right))
+
+fn unique(cells) = {
+  fn go(cells, done) = match cells {
+    [] => done
+    [cell, ..rest] => go(rest, if contains(done, cell) then done else [cell, ..done])
+  }
+  go(cells, [])
+}
+
+fn step(alive) = {
+  fn survives(cell) = {
+    let around = neighbours(cell) |> filter(fn(other) => contains(alive, other)) |> length
+    around == 3 || around == 2 && contains(alive, cell)
+  }
+  append(alive, flat_map(alive, neighbours)) |> unique |> filter(survives)
+}
+
+fn draw(alive, rows, columns) = each(range(0, rows), fn(row) => {
+  let line =
+    range(0, columns)
+      |> map(fn(column) =>
+        if contains(alive, Cell(row: row, column: column)) then "#" else ".")
+  print(join(line, " "))
+})
+
+fn play(alive, generation) =
+  if generation == 5 then ()
+  else {
+    print("generation " ++ show(generation))
+    draw(alive, 6, 8)
+    play(step(alive), generation + 1)
+  }
+
+// A glider, which moves down and to the right.
+fn main() = play(read([".#", "..#", "###"]), 0)

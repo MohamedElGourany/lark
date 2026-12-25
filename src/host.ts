@@ -27,12 +27,12 @@ export function formatFloat(value: number): string {
 }
 
 /** Runs a compiled program. `print` gets each line it prints. */
-export async function run(wasm: BufferSource, print: (line: string) => void): Promise<void> {
-  const module = await WebAssembly.compile(wasm);
-  runModule(module, print);
+export function runModule(module: WebAssembly.Module, print: (line: string) => void): void {
+  load(module, print)();
 }
 
-export function runModule(module: WebAssembly.Module, print: (line: string) => void): void {
+/** Prepares a compiled program. The result runs it from the start, each time it is called. */
+export function load(module: WebAssembly.Module, print: (line: string) => void): () => void {
   let memory: Uint16Array | undefined;
   const units = (): Uint16Array => (memory ??= new Uint16Array((instance.exports["memory"] as WebAssembly.Memory).buffer));
   let text = "";
@@ -61,12 +61,15 @@ export function runModule(module: WebAssembly.Module, print: (line: string) => v
       },
     },
   });
-  try {
-    (instance.exports["main"] as () => void)();
-  } catch (error) {
-    if (error instanceof RangeError) {
+  const main = instance.exports["main"] as () => void;
+  return () => {
+    // Left over from a run that stopped halfway.
+    text = "";
+    try {
+      main();
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
       throw new RuntimeError("the stack is full: this recursion is too deep. Calls in tail position do not use the stack");
     }
-    throw error;
-  }
+  };
 }

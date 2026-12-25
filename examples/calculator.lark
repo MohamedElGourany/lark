@@ -1,0 +1,96 @@
+// Reads and evaluates sums such as "2 * (3 + 4)".
+
+type Token = Number(Int) | Symbol(String)
+
+type Expr = Literal(Int) | Negate(Expr) | Apply(op: String, left: Expr, right: Expr)
+
+fn is_digit(c) = c >= "0" && c <= "9"
+
+fn tokens(text) = {
+  let size = string_length(text)
+  fn char(at) = substring(text, at, at + 1)
+  fn digits(at) = if is_digit(char(at)) then digits(at + 1) else at
+  fn go(at, done) =
+    if at >= size then Ok(reverse(done))
+    else match char(at) {
+      " " => go(at + 1, done)
+      c if is_digit(c) => {
+        let end = digits(at)
+        match parse_int(substring(text, at, end)) {
+          Some(n) => go(end, [Number(n), ..done])
+          None => Error("a number is too large")
+        }
+      }
+      c if contains(["+", "-", "*", "/", "(", ")"], c) => go(at + 1, [Symbol(c), ..done])
+      c => Error("unexpected " ++ show(c))
+    }
+  go(0, [])
+}
+
+fn then_do(result, next) = match result {
+  Ok(value) => next(value)
+  Error(message) => Error(message)
+}
+
+// Each function returns what it read and the tokens that are left.
+
+fn sum(tokens) = then_do(product(tokens), fn((left, rest)) =>
+  more(left, rest, ["+", "-"], product))
+
+fn product(tokens) = then_do(atom(tokens), fn((left, rest)) =>
+  more(left, rest, ["*", "/"], atom))
+
+fn more(left, tokens, ops, operand) = match tokens {
+  [Symbol(op), ..rest] if contains(ops, op) => then_do(operand(rest), fn(
+    (right, others)
+  ) => more(Apply(op: op, left: left, right: right), others, ops, operand))
+  _ => Ok((left, tokens))
+}
+
+fn atom(tokens) = match tokens {
+  [Number(n), ..rest] => Ok((Literal(n), rest))
+  [Symbol("-"), ..rest] => then_do(atom(rest), fn((inner, others)) =>
+    Ok((Negate(inner), others)))
+  [Symbol("("), ..rest] => then_do(sum(rest), fn((inner, others)) => match others {
+    [Symbol(")"), ..after] => Ok((inner, after))
+    _ => Error("a parenthesis is not closed")
+  })
+  [Symbol(s), ..] => Error("unexpected " ++ s)
+  [] => Error("something is missing at the end")
+}
+
+fn evaluate(expr) = match expr {
+  Literal(n) => Ok(n)
+  Negate(inner) => then_do(evaluate(inner), fn(n) => Ok(-n))
+  Apply(op: op, left: left, right: right) => then_do(evaluate(left), fn(
+    a
+  ) => then_do(evaluate(right), fn(b) => match (op, b) {
+    ("+", _) => Ok(a + b)
+    ("-", _) => Ok(a - b)
+    ("*", _) => Ok(a * b)
+    (_, 0) => Error("division by zero")
+    _ => Ok(a / b)
+  }))
+}
+
+fn calculate(text) = then_do(tokens(text), fn(all) => then_do(sum(all), fn(
+  (expr, rest)
+) => match rest {
+  [] => evaluate(expr)
+  _ => Error("there is something after the end")
+}))
+
+fn main() = each([
+  "2 * (3 + 4)",
+  "10 - 4 - 3",
+  "-(2 + 3) * 4",
+  "7 / (3 - 3)",
+  "2 * (3 + 4",
+  "1 $ 2"
+], fn(text) => {
+  let answer = match calculate(text) {
+    Ok(n) => show(n)
+    Error(message) => "error: " ++ message
+  }
+  print(text ++ "  =>  " ++ answer)
+})
