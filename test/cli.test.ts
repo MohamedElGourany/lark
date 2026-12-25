@@ -68,6 +68,11 @@ describe("build", () => {
     expect(lark(["run", join(folder, "hello.wasm")]).out).toBe("built\n");
   });
 
+  it("does not run what is not a Lark module", () => {
+    expect(lark(["run", file("junk.wasm", "junk")]).err).toMatch(/junk\.wasm is not a program/);
+    expect(lark(["run", "missing.wasm"]).status).toBe(2);
+  });
+
   it("writes the text form, with or without optimizations", () => {
     const source = 'fn double(x) = x * 2\nfn main() = double(string_length("abc"))';
     expect(lark(["build", "--wat", "-o", "-", "-"], source).out).not.toContain("func $double");

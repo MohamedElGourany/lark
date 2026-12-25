@@ -11,6 +11,14 @@ import type { Random } from "./random.js";
  * change nothing the second time. Returns what is wrong, if anything is.
  */
 export function checkLayout(text: string, random: Random): string | undefined {
+  try {
+    return compareLayouts(text, random);
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}
+
+function compareLayouts(text: string, random: Random): string | undefined {
   if (reformat(text) !== text) return "formatting its own output changes it";
   const messy = disturb(text, random);
   const once = reformat(messy);
@@ -43,7 +51,7 @@ function comments(text: string): string {
 }
 
 /** The syntax tree as text, without the positions. */
-export function meaning(text: string): string {
+function meaning(text: string): string {
   return JSON.stringify(read(text).program, (key, value: unknown) => {
     if (key === "span" || key === "opSpan") return undefined;
     if (typeof value === "bigint") return `${value}n`;

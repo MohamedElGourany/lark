@@ -62,13 +62,15 @@ function write(fd: number, content: string | Uint8Array): void {
 const say = (text: string): void => write(1, `${text}\n`);
 const complain = (text: string): void => write(2, `${text}\n`);
 
-function readSource(file: string): Source {
+function read(file: string): Buffer {
   try {
-    return file === "-" ? new Source("<stdin>", readFileSync(0, "utf8")) : new Source(file, readFileSync(file, "utf8"));
+    return readFileSync(file === "-" ? 0 : file);
   } catch (error) {
     throw new UsageError(`cannot read ${file}: ${(error as Error).message}`);
   }
 }
+
+const readSource = (file: string): Source => new Source(file === "-" ? "<stdin>" : file, read(file).toString("utf8"));
 
 function report(diagnostics: readonly Diagnostic[], source: Source): void {
   for (const diagnostic of diagnostics) complain(`${render(diagnostic, source, colors)}\n`);
@@ -103,7 +105,7 @@ function run(args: string[]): number {
   let source: Source | undefined;
   let wasm: Uint8Array<ArrayBuffer>;
   if (file.endsWith(".wasm")) {
-    wasm = new Uint8Array(readFileSync(file));
+    wasm = new Uint8Array(read(file));
   } else {
     source = readSource(file);
     const result = checkToCompile(source);
@@ -112,7 +114,7 @@ function run(args: string[]): number {
   }
   // Lines are collected for a moment, because writing each one on its own is slow.
   let waiting = "";
-  let last = performance.now();
+  let last = 0;
   const flush = (): void => {
     write(1, waiting);
     waiting = "";
@@ -127,6 +129,10 @@ function run(args: string[]): number {
     return 0;
   } catch (error) {
     flush();
+    if (error instanceof WebAssembly.CompileError || error instanceof WebAssembly.LinkError) {
+      complain(`error: ${file} is not a program that this version of Lark can run`);
+      return 1;
+    }
     if (!(error instanceof RuntimeError)) throw error;
     const start = error.at && source?.offset(error.at);
     if (source && start !== undefined) {
