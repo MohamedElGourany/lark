@@ -3,14 +3,11 @@
 exports[`the generated module > contains nothing the program does not use 1`] = `
 "(module
   (rec
-    (type $main (func))
-    (type $main.1 (func (result i32))))
+    (type $main (func)))
   (memory (export "memory") 1)
   (export "main" (func $main))
   (func $main (type $main)
-    call $main.1
-    drop)
-  (func $main.1 (type $main.1) (result i32)
-    i32.const 0))
+    i32.const 0
+    drop))
 "
 `;

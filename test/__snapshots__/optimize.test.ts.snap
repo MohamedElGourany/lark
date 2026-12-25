@@ -1,0 +1,7 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`optimizations > compute what is known when the program is compiled 1`] = `
+"fn start(): () =
+  print(string.concat("a", let _ = text.write("true")
+  text.take()))"
+`;

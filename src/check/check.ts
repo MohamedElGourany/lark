@@ -19,10 +19,24 @@ export interface CheckResult {
 /** Reads and checks a program. With `needsMain`, it must also have something to run. */
 export function check(text: string, options: { needsMain?: boolean } = {}): CheckResult {
   const diagnostics = new Diagnostics();
+  try {
+    return checkWith(diagnostics, text, options.needsMain ?? false);
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    // The passes are recursive, so an expression with many thousands of parts can use up the stack.
+    diagnostics.error("this program has an expression that is too long to check", { start: 0, end: 0 }, {
+      help: "split it up with `let`",
+    });
+    const checked = infer({ definitions: [] }, prelude().globals, new Diagnostics());
+    return { program: { definitions: [] }, comments: [], checked, diagnostics: diagnostics.sorted(), ok: false };
+  }
+}
+
+function checkWith(diagnostics: Diagnostics, text: string, needsMain: boolean): CheckResult {
   const { program, comments } = parse(text, diagnostics);
   const checked = infer(program, prelude().globals, diagnostics);
   checkCoverage(checked, diagnostics);
-  checkMain(program, checked, diagnostics, options.needsMain ?? false);
+  checkMain(program, checked, diagnostics, needsMain);
   return { program, comments, checked, diagnostics: diagnostics.sorted(), ok: diagnostics.errorCount === 0 };
 }
 

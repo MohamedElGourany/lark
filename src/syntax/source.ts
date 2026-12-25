@@ -41,6 +41,10 @@ export class Source {
     return { line: low + 1, column: offset - this.lineStarts[low]! + 1 };
   }
 
+  offset({ line, column }: Position): number {
+    return (this.lineStarts[line - 1] ?? this.text.length) + column - 1;
+  }
+
   /** The text of a line, counted from 1, without its line break. */
   line(number: number): string {
     const start = this.lineStarts[number - 1] ?? this.text.length;

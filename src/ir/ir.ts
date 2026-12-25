@@ -168,10 +168,40 @@ export function mapParts(exp: Exp, f: (part: Exp) => Exp): Exp {
 /** Calls `f` for an expression and everything in it, except for the bodies of functions. */
 export function walk(exp: Exp, f: (exp: Exp) => void): void {
   f(exp);
-  mapParts(exp, (part) => {
-    walk(part, f);
-    return part;
-  });
+  switch (exp.kind) {
+    case "let":
+      walk(exp.value, f);
+      return walk(exp.body, f);
+    case "callClosure":
+      walk(exp.callee, f);
+      for (const arg of exp.args) walk(arg, f);
+      return;
+    case "prim":
+    case "make":
+    case "call":
+    case "jump":
+      for (const arg of exp.args) walk(arg, f);
+      return;
+    case "if":
+      walk(exp.condition, f);
+      walk(exp.then, f);
+      return walk(exp.else, f);
+    case "switch":
+      walk(exp.on, f);
+      for (const { body } of exp.cases) walk(body, f);
+      if (exp.otherwise) walk(exp.otherwise, f);
+      return;
+    case "field":
+      return walk(exp.target, f);
+    case "closure":
+      for (const c of exp.captured) walk(c, f);
+      return;
+    case "letFns":
+      return walk(exp.body, f);
+    case "join":
+      walk(exp.target, f);
+      return walk(exp.body, f);
+  }
 }
 
 /** The functions that a module needs, `main` first. */

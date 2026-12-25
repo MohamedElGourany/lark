@@ -54,6 +54,8 @@ class Codegen {
   private readonly strings = new Map<string, WasmGlobal>();
   private readonly constants = new Map<unknown, WasmGlobal>();
   private readonly called = new Set<Fn>();
+  /** Bodies still to be generated. Doing that right away would nest as deeply as the functions call each other. */
+  private readonly pending: (() => void)[] = [];
 
   constructor(
     private readonly source: Module,
@@ -76,6 +78,7 @@ class Codegen {
       start.push(...this.exp(value, frame, false), ["global.set", this.global(global)]);
     }
     start.push(...this.exp(main.body, frame, false), ["drop"]);
+    for (let task = this.pending.pop(); task; task = this.pending.pop()) task();
     const type: FuncType = { kind: "func", name: "main", params: [], results: [] };
     const func: Func = { name: "main", type, params: [], body: start };
     return { importModule: "lark", exports: [{ name: "main", func }], memoryPages };
@@ -166,10 +169,12 @@ class Codegen {
     const type: FuncType = { kind: "func", name: fn.name, params: params.map((p) => p.type), results: [this.valueType(fn.result)] };
     const func: Func = { name: fn.name, type, params, body: [] };
     this.funcs.set(fn, func);
-    const frame = this.frame(fn, params);
-    fn.params.forEach((p, i) => frame.locals.set(p, params[i]!));
-    const body = this.exp(fn.body, frame, true);
-    func.body = frame.loops ? [{ op: "loop", label: frame.loop, result: type.results[0], body }] : body;
+    this.pending.push(() => {
+      const frame = this.frame(fn, params);
+      fn.params.forEach((p, i) => frame.locals.set(p, params[i]!));
+      const body = this.exp(fn.body, frame, true);
+      func.body = frame.loops ? [{ op: "loop", label: frame.loop, result: type.results[0], body }] : body;
+    });
     return func;
   }
 
@@ -201,10 +206,12 @@ class Codegen {
     if (this.called.has(fn)) {
       func.body = [...all.flatMap((l, i): Instr[] => (i < captured ? read(i) : [["local.get", l]])), ["return_call", this.func(fn)]];
     } else {
-      const frame = this.frame(undefined, []);
-      fn.params.forEach((p, i) => frame.locals.set(p, all[i]!));
-      const load = all.slice(0, captured).flatMap((l, i): Instr[] => [...read(i), ["local.set", l]]);
-      func.body = [...load, ...this.exp(fn.body, frame, true)];
+      this.pending.push(() => {
+        const frame = this.frame(undefined, []);
+        fn.params.forEach((p, i) => frame.locals.set(p, all[i]!));
+        const load = all.slice(0, captured).flatMap((l, i): Instr[] => [...read(i), ["local.set", l]]);
+        func.body = [...load, ...this.exp(fn.body, frame, true)];
+      });
     }
     return result;
   }
